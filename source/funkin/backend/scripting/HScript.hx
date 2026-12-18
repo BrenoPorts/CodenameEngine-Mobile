@@ -3,6 +3,7 @@ package funkin.backend.scripting;
 import hscript.*;
 import hscript.Expr.Error;
 import hscript.Parser;
+import hscript.utils.UnsafeReflect;
 import openfl.Assets;
 
 class HScript extends Script {
@@ -259,7 +260,7 @@ class HScript extends Script {
 		var func = interp.variables.get(funcName);
 		if (func != null && Reflect.isFunction(func)) {
 			try {
-				return Reflect.callMethod(null, func, parameters == null ? Script._EMPTY_ARGS : parameters);
+				return UnsafeReflect.callMethodSafe(null, func, parameters == null ? Script._EMPTY_ARGS : parameters);
 			} catch (e:Error) {
 				_errorHandler(e);
 			} catch (e:Dynamic) {

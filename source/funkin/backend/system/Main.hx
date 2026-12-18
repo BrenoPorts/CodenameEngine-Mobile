@@ -94,6 +94,12 @@ class Main extends Sprite
 
 		addChild(game = new FunkinGame(gameWidth, gameHeight, #if mobile funkin.mobile.CopyState.getStartState() #else MainState #end, Options.framerate, Options.framerate, skipSplash, startFullscreen));
 
+		#if (cpp && HXCPP_GC_YIELDPOINT)
+		Lib.application.onFrameEnd.add(function() {
+			untyped __cpp__("__hxcpp_gc_yieldpoint()");
+		});
+		#end
+
 		#if !web
 		addChild(framerateSprite = new Framerate());
 		SystemInfo.init();
