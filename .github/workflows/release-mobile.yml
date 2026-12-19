@@ -285,6 +285,11 @@ jobs:
           }
           EOF
 
+      - name: Optimizing assets
+        run: |
+          python3 -m pip install --quiet --break-system-packages Pillow
+          python3 building/optimize.py assets mods
+
       - name: Building the game
         run: |
           START=$(date +%s)
@@ -438,6 +443,11 @@ jobs:
           if [ -d .hxcpp_cache ]; then
             find .hxcpp_cache -type d -name "pch*" -prune -exec rm -rf {} +
           fi
+
+      - name: Optimizing assets
+        run: |
+          python3 -m pip install --quiet --break-system-packages Pillow
+          python3 building/optimize.py assets mods
 
       - name: Building the game
         run: |

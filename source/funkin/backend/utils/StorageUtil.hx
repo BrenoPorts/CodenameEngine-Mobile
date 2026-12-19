@@ -95,25 +95,18 @@ class StorageUtil
 		#end
 	}
 
+	public static inline var DATA_PROVIDER_SUFFIX:String = ".docprovider";
+
 	public static function openDataFolder():Bool
 	{
 		#if android
-		var root = AndroidStorage.getPath(ROOT);
-		var path = Path.removeTrailingSlashes(storageDirectory);
-		if (root != null && root.length > 0)
-		{
-			root = Path.addTrailingSlash(root);
-			if (StringTools.startsWith(path, root))
-			{
-				var documentId = StringTools.urlEncode("primary:" + path.substr(root.length));
-				var uri = "content://com.android.externalstorage.documents/document/" + documentId;
-				if (AndroidStorage.openUri(uri, "vnd.android.document/directory"))
-					return true;
-				if (AndroidStorage.openUri("content://com.android.externalstorage.documents/root/primary", "vnd.android.document/root"))
-					return true;
-			}
-		}
-		return false;
+		var packageName:String = lime.app.Application.current.meta.get("packageName");
+		if (packageName == null || packageName.length == 0)
+			return false;
+		var root = "content://" + packageName + DATA_PROVIDER_SUFFIX + "/root/";
+		if (AndroidStorage.openUri(root, "vnd.android.document/directory"))
+			return true;
+		return AndroidStorage.openUri(root, "vnd.android.document/root");
 		#else
 		return false;
 		#end

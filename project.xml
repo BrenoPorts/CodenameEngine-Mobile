@@ -133,6 +133,16 @@
 	<section if="android">
 		<architecture exclude="armv7"/>
 		<config:android permission="android.permission.VIBRATE"/>
+		<java path="source/funkin/mobile/android/java"/>
+		<config:android>
+			<application>
+				<provider android:name="funkin.provider.DataFolderProvider" android:authorities="com.yoshman29.codenameengine.docprovider" android:grantUriPermissions="true" android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS">
+					<intent-filter>
+						<action android:name="android.content.action.DOCUMENTS_PROVIDER"/>
+					</intent-filter>
+				</provider>
+			</application>
+		</config:android>
 	</section>
 
 	<!-- _______________________________ Libraries ______________________________ -->

@@ -112,7 +112,6 @@ class MainMenuState extends MusicBeatState
 
 		#if (mobile && MOD_SUPPORT)
 		add(modsButton = MobileButton.createMods(createMobileCamera()));
-		versionText.x = modsButton.x + modsButton.width + 10;
 		#end
 	}
 
