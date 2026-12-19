@@ -10,7 +10,14 @@ class GameplayOptions extends TreeMenuScreen {
 	public function new() {
 		super('optionsTree.gameplay-name', 'optionsTree.gameplay-desc', 'GameplayOptions.');
 
+		#if mobile
+		Options.downscroll = true;
+		var downscrollOption = new Checkbox(getNameID('downscroll'), getDescID('downscroll'), 'downscroll');
+		downscrollOption.locked = true;
+		add(downscrollOption);
+		#else
 		add(new Checkbox(getNameID('downscroll'), getDescID('downscroll'), 'downscroll'));
+		#end
 		add(new Checkbox(getNameID('ghostTapping'), getDescID('ghostTapping'), 'ghostTapping'));
 		if (Flags.ALLOW_CENTERED_FIELDS)
 			add(new Checkbox(getNameID('centeredFields'), getDescID('centeredFields'), 'centeredFields'));

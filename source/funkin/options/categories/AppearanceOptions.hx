@@ -19,7 +19,9 @@ class AppearanceOptions extends TreeMenuScreen {
 			'framerate', __changeFPS
 		));
 		framerateOption.locked = Options.framePacerMode >= 2;
+		#if !mobile
 		add(new Checkbox(getNameID('fpsCounter'), getDescID('fpsCounter'), 'fpsCounter', __changeFPSCounter));
+		#end
 		add(new Checkbox(getNameID('flashingMenu'), getDescID('flashingMenu'), 'flashingMenu'));
 		add(new Checkbox(getNameID('colorHealthBar'), getDescID('colorHealthBar'), 'colorHealthBar'));
 		add(new Checkbox(getNameID('week6PixelPerfect'), getDescID('week6PixelPerfect'), 'week6PixelPerfect'));
@@ -29,7 +31,9 @@ class AppearanceOptions extends TreeMenuScreen {
 		add(new TextOption('optionsMenu.advanced', 'optionsTree.appearance.advanced-desc', ' >', () ->
 			parent.addMenu(new AdvancedAppearanceOptions())));
 
+		#if !mobile
 		__changeFPSCounter();
+		#end
 	}
 
 	private function __changeFramePacer(value:Int) {

@@ -151,6 +151,9 @@ class Main extends Sprite
 
 		funkin.options.PlayerSettings.init();
 		Options.load();
+		#if mobile
+		Framerate.debugMode = 0;
+		#end
 		funkin.backend.system.modules.AntiCrash.init();
 		funkin.backend.utils.ScreenUtil.init();
 
@@ -199,10 +202,6 @@ class Main extends Sprite
 		});
 		FlxG.signals.focusGained.add(scheduleScreenRefresh);
 		FlxG.signals.postUpdate.add(checkScreenSize);
-		framerateSprite.addEventListener(openfl.events.MouseEvent.CLICK, (_) -> {
-			if (Options.fpsCounter)
-				Framerate.debugMode = Framerate.debugMode == 1 ? 2 : 1;
-		});
 	}
 
 	public static var safeInsetLeft:Float = 0;

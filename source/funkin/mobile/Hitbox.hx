@@ -13,7 +13,8 @@ class Hitbox extends FlxBasic
 	public static var ARROWS_SCALE_FACTOR:Float = 1.95;
 	public static var ARROWS_SPACING_FACTOR:Float = 2.8;
 	public static var ARROWS_X_OFFSET:Float = 48;
-	public static var ARROWS_SHIFT:Float = 70;
+	public static var ARROWS_SHIFT:Float = 35;
+	public static var ARROWS_CENTER_OFFSET:Float = 42;
 	public static var ARROWS_Y_OFFSET:Float = 24;
 	public static var ARROWS_BOTTOM_RATIO:Float = 0.95;
 	public static var ARROWS_HIT_WIDTH:Float = 2.7;
@@ -21,8 +22,7 @@ class Hitbox extends FlxBasic
 	public static var ARROWS_HIT_TOP:Float = 220;
 	public static var STICKY_SLACK:Float = 18;
 	public static var OPPONENT_MINI_SCALE:Float = 0.4;
-	public static var OPPONENT_X_OFFSET:Float = 18;
-	public static var OPPONENT_Y_OFFSET:Float = 7.2;
+	public static var OPPONENT_X_OFFSET:Float = 30;
 
 	public var keyCount(default, null):Int = 4;
 

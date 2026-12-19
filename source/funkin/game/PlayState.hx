@@ -1059,19 +1059,30 @@ class PlayState extends MusicBeatState
 	function layoutMobilePlayerLine(strLine:StrumLine, areaLeft:Float, areaRight:Float) {
 		var count = strLine.members.length;
 		if (count == 0) return;
-		var amplification = funkin.mobile.Hitbox.getArrowsAmplification();
+		var shift = funkin.mobile.Hitbox.ARROWS_SHIFT * funkin.mobile.Hitbox.getArrowsAmplification();
 		var size = Note.swagWidth * strLine.strumScale;
 		var stride = size * funkin.mobile.Hitbox.getArrowsSpacing();
-		if (count > 1)
-			stride = Math.min(stride, (areaRight - areaLeft - size) / (count - 1));
-		var stripWidth = stride * (count - 1) + size;
-		var left = (FlxG.width - stride * count) / 2 + funkin.mobile.Hitbox.ARROWS_X_OFFSET - funkin.mobile.Hitbox.ARROWS_SHIFT * amplification;
-		left = Math.max(areaLeft, Math.min(left, areaRight - stripWidth));
+		var half = Std.int(count / 2);
+		var gap = count > 1 ? shift * 3 : 0;
+		var maxSpan = areaRight - areaLeft - size;
+		if (count > 1 && stride * (count - 1) + gap > maxSpan) {
+			var fit = maxSpan / (stride * (count - 1) + gap);
+			stride *= fit;
+			shift *= fit;
+			gap *= fit;
+		}
+		var firstCenter = (FlxG.width - stride * count) / 2 + funkin.mobile.Hitbox.ARROWS_X_OFFSET + funkin.mobile.Hitbox.ARROWS_CENTER_OFFSET - shift * 2;
+		var lastCenter = firstCenter + stride * (count - 1) + gap;
+		var minCenter = areaLeft + size / 2;
+		var maxCenter = areaRight - size / 2;
+		if (firstCenter < minCenter) firstCenter += minCenter - firstCenter;
+		else if (lastCenter > maxCenter) firstCenter -= lastCenter - maxCenter;
 		var visualY = (FlxG.height - size) * funkin.mobile.Hitbox.ARROWS_BOTTOM_RATIO - funkin.mobile.Hitbox.ARROWS_Y_OFFSET;
 		for (i => strum in strLine.members)
 			if (strum != null) {
 				keepMobileStrumIntro(strum, i);
-				strum.x = left + stride * i + (size - strum.width) / 2;
+				var center = firstCenter + stride * i + (i >= half ? gap : 0);
+				strum.x = center - strum.width / 2;
 				strum.y = mobileHudY(visualY, strum.height);
 			}
 	}
@@ -1091,7 +1102,7 @@ class PlayState extends MusicBeatState
 			strum.scale.set(scale, scale);
 			strum.updateHitbox();
 			strum.x = x + stride * i;
-			strum.y = mobileHudY(funkin.mobile.Hitbox.OPPONENT_Y_OFFSET + funkin.backend.utils.ScreenUtil.safeTop, strum.height);
+			strum.y = healthBarBG != null ? healthBarBG.y + healthBarBG.height / 2 - strum.height / 2 : this.strumLine.y;
 		}
 	}
 
