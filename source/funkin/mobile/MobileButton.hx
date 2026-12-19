@@ -13,6 +13,7 @@ class MobileButton extends FlxSprite
 	public var animPrefix:String;
 	public var onPress:Void->Void = null;
 	public var enabled:Bool = true;
+	public static var touchPadding:Float = 16;
 
 	public var justPressed(get, never):Bool;
 
@@ -80,16 +81,6 @@ class MobileButton extends FlxSprite
 		return button;
 	}
 
-	public static function createEditor(?camera:FlxCamera):MobileButton
-	{
-		var button = new MobileButton(0, 0, 'mobile/editorButton', 'editor', 0.8);
-		button.x = 10;
-		button.y = 10;
-		if (camera != null)
-			button.cameras = [camera];
-		return button;
-	}
-
 	public static function createPause(?camera:FlxCamera):MobileButton
 	{
 		var button = new MobileButton(0, 0, 'mobile/pauseButton', 'pause', 0.8);
@@ -120,7 +111,7 @@ class MobileButton extends FlxSprite
 		#if FLX_TOUCH
 		for (touch in FlxG.touches.list)
 		{
-			if ((justPressedOnly ? touch.justPressed : touch.pressed || touch.justReleased) && overlapsPoint(touch.getWorldPosition(camera, point), true, camera))
+			if ((justPressedOnly ? touch.justPressed : touch.pressed || touch.justReleased) && touchHits(touch.getWorldPosition(camera, point), camera))
 			{
 				result = true;
 				break;
@@ -130,7 +121,7 @@ class MobileButton extends FlxSprite
 
 		#if FLX_MOUSE
 		if (!result && (justPressedOnly ? FlxG.mouse.justPressed : FlxG.mouse.pressed || FlxG.mouse.justReleased))
-			result = overlapsPoint(FlxG.mouse.getWorldPosition(camera, point), true, camera);
+			result = touchHits(FlxG.mouse.getWorldPosition(camera, point), camera);
 		#end
 
 		point.put();
@@ -141,7 +132,17 @@ class MobileButton extends FlxSprite
 	{
 		if (!enabled || !exists || !alive || !visible)
 			return false;
-		return x >= this.x && x <= this.x + width && y >= this.y && y <= this.y + height;
+		return x >= this.x - touchPadding && x <= this.x + width + touchPadding && y >= this.y - touchPadding && y <= this.y + height + touchPadding;
+	}
+
+	public function touchHits(point:FlxPoint, camera:FlxCamera):Bool
+	{
+		var screen = getScreenPosition(null, camera);
+		var px = point.x - camera.scroll.x;
+		var py = point.y - camera.scroll.y;
+		var result = px >= screen.x - touchPadding && px <= screen.x + width + touchPadding && py >= screen.y - touchPadding && py <= screen.y + height + touchPadding;
+		screen.put();
+		return result;
 	}
 
 	override function update(elapsed:Float)

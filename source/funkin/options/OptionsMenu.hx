@@ -101,6 +101,12 @@ class OptionsMenu extends TreeMenu {
 
 		checkDebugOption();
 		var first = tree.first();
+		#if android
+		first.insert(mainOptions.length, new TextOption('optionsTree.openDataFolder-name', 'optionsTree.openDataFolder-desc', '', () -> {
+			if (!funkin.backend.utils.StorageUtil.openDataFolder())
+				CoolUtil.playMenuSFX(CANCEL);
+		}));
+		#end
 
 		for (i in funkin.backend.assets.ModsFolder.getLoadedMods()) {
 			var xmlPath = Paths.xml('config/options/LIB_$i');

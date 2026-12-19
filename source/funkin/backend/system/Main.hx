@@ -153,6 +153,7 @@ class Main extends Sprite
 		Options.load();
 		#if mobile
 		Framerate.debugMode = 0;
+		Options.devMode = false;
 		#end
 		funkin.backend.system.modules.AntiCrash.init();
 		funkin.backend.utils.ScreenUtil.init();

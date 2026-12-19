@@ -20,7 +20,7 @@ class Hitbox extends FlxBasic
 	public static var ARROWS_HIT_WIDTH:Float = 2.7;
 	public static var ARROWS_HIT_HEIGHT:Float = 8;
 	public static var ARROWS_HIT_TOP:Float = 220;
-	public static var STICKY_SLACK:Float = 18;
+	public static var STICKY_SLACK:Float = 30;
 	public static var OPPONENT_MINI_SCALE:Float = 0.4;
 	public static var OPPONENT_X_OFFSET:Float = 30;
 

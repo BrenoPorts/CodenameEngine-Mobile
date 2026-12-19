@@ -18,15 +18,12 @@ class StorageUtil
 	public static final LOGS_FOLDER:String = "logs";
 
 	public static final STORAGE_DATA:String = "Data";
-	public static final STORAGE_EXTERNAL:String = "External";
 
-	public static final EXTERNAL_FOLDER:String = ".CodenameEngine";
 	public static final USER_FOLDERS:Array<String> = [MODS_FOLDER, ADDONS_FOLDER];
 
 	static final STORAGE_PATH_FILE:String = "storage_path.txt";
 	static final REEXTRACT_FILE:String = "reextract.txt";
 	public static final CRASH_FOLDER:String = "crash";
-	public static final NO_MEDIA_FILE:String = ".nomedia";
 	static final WRITE_TEST_FILE:String = ".write_test";
 	static final COPY_BUFFER_SIZE:Int = 65536;
 
@@ -47,12 +44,6 @@ class StorageUtil
 	{
 		#if android
 		activeStorageType = STORAGE_DATA;
-		var path = getExternalFolder();
-		if (path != null && AndroidStorage.isMounted() && hasStoragePermission() && isWritable(path))
-		{
-			activeStorageType = STORAGE_EXTERNAL;
-			return path;
-		}
 		return getDataDirectory();
 		#elseif (ios || switch)
 		return Path.addTrailingSlash(openfl.filesystem.File.applicationStorageDirectory.nativePath);
@@ -104,48 +95,28 @@ class StorageUtil
 		#end
 	}
 
-	public static function getExternalFolder():String
+	public static function openDataFolder():Bool
 	{
 		#if android
-		var external = AndroidStorage.getPath(ROOT, EXTERNAL_FOLDER);
-		if (external != null && external.length > 0)
-			return Path.addTrailingSlash(external);
-		#end
-		return null;
-	}
-
-	public static function externalFolderExists():Bool
-	{
-		#if sys
-		var folder = getExternalFolder();
-		try
+		var root = AndroidStorage.getPath(ROOT);
+		var path = Path.removeTrailingSlashes(storageDirectory);
+		if (root != null && root.length > 0)
 		{
-			return folder != null && FileSystem.exists(folder);
+			root = Path.addTrailingSlash(root);
+			if (StringTools.startsWith(path, root))
+			{
+				var documentId = StringTools.urlEncode("primary:" + path.substr(root.length));
+				var uri = "content://com.android.externalstorage.documents/document/" + documentId;
+				if (AndroidStorage.openUri(uri, "vnd.android.document/directory"))
+					return true;
+				if (AndroidStorage.openUri("content://com.android.externalstorage.documents/root/primary", "vnd.android.document/root"))
+					return true;
+			}
 		}
-		catch (e:Dynamic) {}
-		#end
 		return false;
-	}
-
-	public static function autoDetectStorageType():Bool
-	{
-		#if android
-		if (!hasStoragePermission())
-			return false;
-		if (activeStorageType != STORAGE_EXTERNAL)
-			reload();
-		return activeStorageType == STORAGE_EXTERNAL;
 		#else
-		return true;
+		return false;
 		#end
-	}
-
-	public static function onPermissionResult(granted:Bool)
-	{
-		if (!granted)
-			return;
-		reload();
-		Logs.trace('[StorageUtil] Using storage ${activeStorageType}: ${storageDirectory}', INFO);
 	}
 
 	public static function hasExistingInstall(?path:String):Bool
@@ -156,25 +127,6 @@ class StorageUtil
 			return false;
 		path = Path.addTrailingSlash(path);
 		return funkin.mobile.CopyState.hasExtractedMods(path) || funkin.mobile.CopyState.hasLegacyAssets(path);
-	}
-
-	public static function hasStoragePermission():Bool
-	{
-		#if android
-		return AndroidStorage.hasStoragePermission();
-		#else
-		return true;
-		#end
-	}
-
-	public static function requestStoragePermission(?callback:Bool->Void)
-	{
-		#if android
-		AndroidStorage.requestStoragePermission(callback);
-		#else
-		if (callback != null)
-			callback(true);
-		#end
 	}
 
 	public static function reload()
@@ -193,25 +145,6 @@ class StorageUtil
 			createDirectory(path + folder);
 		createDirectory(path + LOGS_FOLDER);
 		createDirectory(path + CRASH_FOLDER);
-		if (activeStorageType == STORAGE_EXTERNAL)
-			ensureNoMedia(path);
-		#end
-	}
-
-	static function ensureNoMedia(path:String)
-	{
-		#if android
-		if (AndroidStorage.createNoMedia(path))
-			return;
-		#end
-		#if sys
-		try
-		{
-			var file = path + NO_MEDIA_FILE;
-			if (!FileSystem.exists(file))
-				File.saveContent(file, "");
-		}
-		catch (e:Dynamic) {}
 		#end
 	}
 
@@ -608,34 +541,15 @@ class AndroidStorage
 		}
 	}
 
-	public static function hasStoragePermission():Bool
+	public static function openUri(uri:String, mimeType:String):Bool
 	{
 		try
 		{
-			return androidmanager.tools.PermissionUtils.isExternalStorageManager();
+			return androidmanager.content.FileManager.openUri(uri, mimeType);
 		}
 		catch (e:Dynamic)
 		{
 			return false;
-		}
-	}
-
-	public static function requestStoragePermission(?callback:Bool->Void)
-	{
-		try
-		{
-			if (hasStoragePermission())
-			{
-				if (callback != null)
-					callback(true);
-				return;
-			}
-			androidmanager.tools.PermissionUtils.requestManageExternalStorage(callback);
-		}
-		catch (e:Dynamic)
-		{
-			if (callback != null)
-				callback(false);
 		}
 	}
 

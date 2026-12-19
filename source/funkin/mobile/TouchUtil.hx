@@ -13,7 +13,7 @@ import flixel.input.touch.FlxTouch;
 class TouchUtil
 {
 	public static inline var DEFAULT_STEP_SIZE:Float = 80;
-	public static inline var DEFAULT_TAP_DISTANCE:Float = 28;
+	public static inline var DEFAULT_TAP_DISTANCE:Float = 40;
 	public static inline var DEFAULT_SWIPE_DISTANCE:Float = 70;
 
 	static inline var NO_POINTER:Int = -1;
@@ -22,7 +22,8 @@ class TouchUtil
 	public static var tapDistance:Float = DEFAULT_TAP_DISTANCE;
 	public static var swipeDistance:Float = DEFAULT_SWIPE_DISTANCE;
 	public static var stepSize:Float = DEFAULT_STEP_SIZE;
-	public static var tapMaxTime:Float = 0.45;
+	public static var tapMaxTime:Float = 0.6;
+	public static var touchPadding:Float = 14;
 	public static var longPressTime:Float = 0.5;
 	public static var momentumEnabled:Bool = true;
 	public static var momentumFriction:Float = 5;
@@ -187,7 +188,7 @@ class TouchUtil
 			var screen = obj.getScreenPosition(null, cam);
 			var px = point.x - cam.scroll.x;
 			var py = point.y - cam.scroll.y;
-			var result = px >= screen.x && px < screen.x + obj.width && py >= screen.y && py < screen.y + obj.height;
+			var result = px >= screen.x - touchPadding && px < screen.x + obj.width + touchPadding && py >= screen.y - touchPadding && py < screen.y + obj.height + touchPadding;
 			screen.put();
 			point.put();
 			return result;
@@ -195,7 +196,7 @@ class TouchUtil
 		return pointer.overlaps(object, camera);
 	}
 
-	public static function pickRow<T:FlxObject>(objects:Array<T>, ?camera:FlxCamera, padding:Float = 16):Int
+	public static function pickRow<T:FlxObject>(objects:Array<T>, ?camera:FlxCamera, padding:Float = 24):Int
 	{
 		if (objects == null)
 			return -1;
@@ -228,7 +229,7 @@ class TouchUtil
 		return best;
 	}
 
-	public static function tappedRow<T:FlxObject>(objects:Array<T>, ?camera:FlxCamera, padding:Float = 16):Int
+	public static function tappedRow<T:FlxObject>(objects:Array<T>, ?camera:FlxCamera, padding:Float = 24):Int
 		return tapped ? pickRow(objects, camera, padding) : -1;
 
 	public static function pressedOn(object:FlxBasic, ?camera:FlxCamera):Bool
@@ -274,7 +275,7 @@ class TouchUtil
 			if (button == null || !button.enabled || !button.exists || !button.alive || !button.visible)
 				continue;
 			var cam = button.getDefaultCamera();
-			if (button.overlapsPoint(pointer.getWorldPosition(cam, point), true, cam))
+			if (button.touchHits(pointer.getWorldPosition(cam, point), cam))
 			{
 				result = true;
 				break;

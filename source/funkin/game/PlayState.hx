@@ -235,7 +235,7 @@ class PlayState extends MusicBeatState
 	/**
 	 * Whenever the player can press 7, 8 or 9 to access the debug menus.
 	 */
-	public var canAccessDebugMenus:Bool = !Flags.DISABLE_EDITORS;
+	public var canAccessDebugMenus:Bool = #if mobile false #else !Flags.DISABLE_EDITORS #end;
 	/**
 	 * Whether or not to show the secret gitaroo pause.
 	 */

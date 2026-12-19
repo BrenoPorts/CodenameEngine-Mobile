@@ -34,10 +34,9 @@ class MainMenuState extends MusicBeatState
 	var modsButton:MobileButton;
 	#end
 	#if mobile
-	var editorButton:MobileButton;
 	#end
 
-	public var canAccessDebugMenus:Bool = !Flags.DISABLE_EDITORS;
+	public var canAccessDebugMenus:Bool = #if mobile false #else !Flags.DISABLE_EDITORS #end;
 
 	override function create()
 	{
@@ -111,11 +110,6 @@ class MainMenuState extends MusicBeatState
 
 		addBackButton();
 
-		#if mobile
-		if (canAccessDebugMenus && Options.devMode)
-			add(editorButton = MobileButton.createEditor(createMobileCamera()));
-		#end
-
 		#if (mobile && MOD_SUPPORT)
 		add(modsButton = MobileButton.createMods(createMobileCamera()));
 		versionText.x = modsButton.x + modsButton.width + 10;
@@ -133,13 +127,6 @@ class MainMenuState extends MusicBeatState
 
 		if (!selectedSomethin)
 		{
-			#if mobile
-			if (editorButton != null && editorButton.justPressed) {
-				persistentUpdate = false;
-				persistentDraw = true;
-				openSubState(new funkin.editors.EditorPicker());
-			}
-			#end
 			if (canAccessDebugMenus) {
 				if (controls.DEV_ACCESS) {
 					persistentUpdate = false;
@@ -154,7 +141,7 @@ class MainMenuState extends MusicBeatState
 				}
 				*/
 			}
-			if (!Options.devMode && FlxG.keys.justPressed.SEVEN) {
+			if (canAccessDebugMenus && !Options.devMode && FlxG.keys.justPressed.SEVEN) {
 				FlxG.sound.play(Paths.sound(Flags.DEFAULT_EDITOR_DELETE_SOUND));
 				if (devModeCount++ == 2) {
 					FlxTween.tween(devModeWarning, {alpha: 1}, 0.4);

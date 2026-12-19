@@ -58,10 +58,6 @@ class CopyState extends FlxState
 
 	public static function getStartState():Class<FlxState>
 	{
-		#if android
-		if (!StorageUtil.autoDetectStorageType())
-			return StoragePermissionState;
-		#end
 		return needsCopy() ? CopyState : MainState;
 	}
 
