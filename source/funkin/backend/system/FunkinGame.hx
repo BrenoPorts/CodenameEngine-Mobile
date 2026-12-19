@@ -59,7 +59,11 @@ class FunkinGame extends FlxGame {
 	}
 
 	override function step(deltaTime:Float) {
-		super.step(deltaTime);
+		try {
+			super.step(deltaTime);
+		} catch (e:Dynamic) {
+			AntiCrash.handleError(e, "update");
+		}
 		#if desktop
 		#if FLX_RECORD
 		if (replaying) return;
@@ -72,14 +76,6 @@ class FunkinGame extends FlxGame {
 			FlxG.fullscreen = !FlxG.fullscreen;
 		}
 		#end
-	}
-
-	override function step(deltaTime:Float):Void {
-		try {
-			super.step(deltaTime);
-		} catch (e:Dynamic) {
-			AntiCrash.handleError(e, "update");
-		}
 	}
 
 	override function draw():Void {
