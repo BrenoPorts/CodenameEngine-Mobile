@@ -854,7 +854,7 @@ class PlayState extends MusicBeatState
 			var isPlayerLine:Bool = !(strumLine.type == 2 || (!coopMode && !((strumLine.type == 1 && !opponentMode) || (strumLine.type == 0 && opponentMode))));
 			#if mobile
 			if (isPlayerLine && funkin.mobile.Hitbox.isArrowsMode())
-				strScale *= funkin.mobile.Hitbox.ARROWS_SCALE;
+				strScale *= funkin.mobile.Hitbox.getArrowsScale();
 			#end
 			var strSpacing:Float = strumLine.strumSpacing == null ? 1 : strumLine.strumSpacing;
 			var keyCount:Int = strumLine.keyCount == null ? 4 : strumLine.keyCount;
@@ -1041,7 +1041,6 @@ class PlayState extends MusicBeatState
 	public function applyMobileArrowsLayout() {
 		if (!funkin.mobile.Hitbox.isArrowsMode()) return;
 		var area = funkin.backend.utils.ScreenUtil.usableArea();
-		var areaWidth = area.right - area.left;
 		var opponentShown = false;
 		for (strLine in strumLines.members) {
 			if (strLine == null) continue;
@@ -1053,31 +1052,46 @@ class PlayState extends MusicBeatState
 				layoutMobileOpponentLine(strLine);
 				continue;
 			}
-			var count = strLine.members.length;
-			var baseY = strLine.startingPos.y + (Note.swagWidth * 0.5) - (Note.swagWidth * strLine.strumScale * 0.5) + funkin.mobile.Hitbox.ARROWS_RAISE;
-			for (i => strum in strLine.members)
-				if (strum != null) {
-					keepMobileStrumIntro(strum, i);
-					strum.x = area.left + (areaWidth * ((1 - funkin.mobile.Hitbox.ARROWS_SPREAD) / 2 + funkin.mobile.Hitbox.ARROWS_SPREAD * (i + 0.5) / count)) - (strum.width / 2);
-					strum.y = baseY;
-				}
+			layoutMobilePlayerLine(strLine, area.left, area.right);
 		}
 	}
 
+	function layoutMobilePlayerLine(strLine:StrumLine, areaLeft:Float, areaRight:Float) {
+		var count = strLine.members.length;
+		if (count == 0) return;
+		var amplification = funkin.mobile.Hitbox.getArrowsAmplification();
+		var size = Note.swagWidth * strLine.strumScale;
+		var stride = size * funkin.mobile.Hitbox.getArrowsSpacing();
+		if (count > 1)
+			stride = Math.min(stride, (areaRight - areaLeft - size) / (count - 1));
+		var stripWidth = stride * (count - 1) + size;
+		var left = (FlxG.width - stride * count) / 2 + funkin.mobile.Hitbox.ARROWS_X_OFFSET - funkin.mobile.Hitbox.ARROWS_SHIFT * amplification;
+		left = Math.max(areaLeft, Math.min(left, areaRight - stripWidth));
+		var visualY = (FlxG.height - size) * funkin.mobile.Hitbox.ARROWS_BOTTOM_RATIO - funkin.mobile.Hitbox.ARROWS_Y_OFFSET;
+		for (i => strum in strLine.members)
+			if (strum != null) {
+				keepMobileStrumIntro(strum, i);
+				strum.x = left + stride * i + (size - strum.width) / 2;
+				strum.y = mobileHudY(visualY, strum.height);
+			}
+	}
+
+	function mobileHudY(visualY:Float, height:Float):Float
+		return downscroll ? FlxG.height - height - visualY : visualY;
+
 	function layoutMobileOpponentLine(strLine:StrumLine) {
 		strLine.notes.visible = false;
-		var scale = Flags.DEFAULT_NOTE_SCALE * strLine.strumScale * funkin.mobile.Hitbox.OPPONENT_SCALE;
-		var margin:Float = 16;
-		var left = funkin.backend.utils.ScreenUtil.safeLeft + margin;
-		var x = left;
+		var miniScale = funkin.mobile.Hitbox.getOpponentScale();
+		var scale = Flags.DEFAULT_NOTE_SCALE * strLine.strumScale * miniScale;
+		var stride = Note.swagWidth * strLine.strumScale * miniScale;
+		var x = funkin.backend.utils.ScreenUtil.safeLeft + funkin.mobile.Hitbox.OPPONENT_X_OFFSET;
 		for (i => strum in strLine.members) {
 			if (strum == null) continue;
 			keepMobileStrumIntro(strum, i);
 			strum.scale.set(scale, scale);
 			strum.updateHitbox();
-			strum.x = x;
-			strum.y = healthBarBG != null ? healthBarBG.y + healthBarBG.height / 2 - strum.height / 2 : this.strumLine.y;
-			x += strum.width + 2;
+			strum.x = x + stride * i;
+			strum.y = mobileHudY(funkin.mobile.Hitbox.OPPONENT_Y_OFFSET + funkin.backend.utils.ScreenUtil.safeTop, strum.height);
 		}
 	}
 

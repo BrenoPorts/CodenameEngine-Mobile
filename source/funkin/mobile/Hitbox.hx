@@ -61,15 +61,22 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 	public static var STYLES:Array<String> = ["QT", "Gradient", "Solid", "Outline", "Bottom Glow", "Edges", "Rounded", "Neon", "Arrows", "Corners"];
 	public static var COLOR_MODES:Array<String> = ["Classic", "Pastel", "Neon", "White"];
 
-	public static var ARROWS_SCALE:Float = 1.25;
-	public static var ARROWS_SPREAD:Float = 0.8;
-	public static var ARROWS_RAISE:Float = 35;
-	public static var ARROWS_BAND:Float = 1.1;
+	public static var ARROWS_SCALE_FACTOR:Float = 1.95;
+	public static var ARROWS_SPACING_FACTOR:Float = 2.8;
+	public static var ARROWS_X_OFFSET:Float = 48;
+	public static var ARROWS_SHIFT:Float = 70;
+	public static var ARROWS_Y_OFFSET:Float = 24;
+	public static var ARROWS_BOTTOM_RATIO:Float = 0.95;
+	public static var ARROWS_HIT_WIDTH:Float = 2.7;
+	public static var ARROWS_HIT_HEIGHT:Float = 8;
+	public static var ARROWS_HIT_TOP:Float = 220;
+	public static var OPPONENT_MINI_SCALE:Float = 0.4;
+	public static var OPPONENT_X_OFFSET:Float = 18;
+	public static var OPPONENT_Y_OFFSET:Float = 7.2;
 	public static var STICKY_SLACK:Float = 18;
 	public static var QT_STICKY_SLACK:Float = 45;
 	public static var QT_PRESSED_ALPHA:Float = 0.3;
 	public static var QT_BORDER:Int = 4;
-	public static var OPPONENT_SCALE:Float = 0.45;
 
 	public static var laneColors:Array<FlxColor> = [0xFFC24B99, 0xFF00FFFF, 0xFF12FA05, 0xFFF9393F];
 	static var pastelColors:Array<FlxColor> = [0xFFE7A6F2, 0xFFA6E9F2, 0xFFB8F2A6, 0xFFF2A6AC];
@@ -113,6 +120,23 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 
 	public static function isArrowsMode():Bool
 		return Options.hitboxMode == MODE_ARROWS;
+
+	public static function getArrowsAmplification():Float
+	{
+		var initialRatio = FlxG.initialWidth / FlxG.initialHeight;
+		if (initialRatio <= 0 || FlxG.height <= 0)
+			return 1;
+		return (FlxG.width / FlxG.height) / initialRatio;
+	}
+
+	public static function getArrowsScale():Float
+		return FlxG.initialWidth > 0 ? ARROWS_SCALE_FACTOR * FlxG.initialHeight / FlxG.initialWidth : 1;
+
+	public static function getArrowsSpacing():Float
+		return FlxG.initialWidth > 0 ? ARROWS_SPACING_FACTOR * FlxG.initialHeight / FlxG.initialWidth : 1;
+
+	public static function getOpponentScale():Float
+		return OPPONENT_MINI_SCALE * getArrowsAmplification();
 
 	public static function getLaneColor(lane:Int):FlxColor
 	{
@@ -417,55 +441,27 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 
 		var camera = getArrowCamera();
 		var point = FlxPoint.get();
-		var top = Math.POSITIVE_INFINITY;
-		var bottom = Math.NEGATIVE_INFINITY;
-		var left = Math.POSITIVE_INFINITY;
-		var right = Math.NEGATIVE_INFINITY;
-		var centers:Array<Float> = [];
-		var count = 0;
-		var averageWidth:Float = 0;
-		var averageHeight:Float = 0;
-		for (i => target in targets)
-		{
-			if (target == null || !target.exists || i >= keyCount)
-			{
-				centers.push(Math.NaN);
-				continue;
-			}
-			target.getScreenPosition(point, camera);
-			centers.push(point.x + target.width / 2);
-			top = Math.min(top, point.y);
-			bottom = Math.max(bottom, point.y + target.height);
-			left = Math.min(left, point.x);
-			right = Math.max(right, point.x + target.width);
-			averageWidth += target.width;
-			averageHeight += target.height;
-			count++;
-		}
-		point.put();
-		if (count == 0)
-			return null;
-		averageWidth /= count;
-		averageHeight /= count;
-
-		var padY = averageHeight * ARROWS_BAND + slack;
-		var padX = averageWidth * 0.6 + slack;
-		if (worldY < top - padY || worldY > bottom + padY || worldX < left - padX || worldX > right + padX)
-			return null;
-
 		var best = -1;
 		var bestDistance = Math.POSITIVE_INFINITY;
-		for (i => center in centers)
+		for (i => target in targets)
 		{
-			if (Math.isNaN(center))
+			if (target == null || !target.exists || !target.visible || i >= keyCount)
 				continue;
-			var distance = Math.abs(worldX - center);
+			target.getScreenPosition(point, camera);
+			var centerX = point.x + target.width / 2;
+			var halfWidth = target.width * ARROWS_HIT_WIDTH / 2 + slack;
+			var top = point.y - ARROWS_HIT_TOP - slack;
+			var bottom = point.y - ARROWS_HIT_TOP + target.height * ARROWS_HIT_HEIGHT + slack;
+			if (worldX < centerX - halfWidth || worldX > centerX + halfWidth || worldY < top || worldY > bottom)
+				continue;
+			var distance = Math.abs(worldX - centerX);
 			if (distance < bestDistance)
 			{
 				bestDistance = distance;
 				best = i;
 			}
 		}
+		point.put();
 		return best >= 0 && best < zones.length ? zones[best] : null;
 	}
 
