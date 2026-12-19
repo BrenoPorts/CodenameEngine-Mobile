@@ -191,7 +191,7 @@ jobs:
       - name: Installing libraries
         if: steps.libs-cache.outputs.cache-hit != 'true'
         run: |
-          haxe -cp commandline -D analyzer-optimize --run Main setup -si
+          haxe -cp commandline -D analyzer-optimize --run Main setup -si --no-lime-rebuild
           bash building/patch-lime-mobile.sh
 
       - name: Configuring Lime for Android
@@ -397,7 +397,7 @@ jobs:
       - name: Installing libraries
         if: steps.libs-cache.outputs.cache-hit != 'true'
         run: |
-          haxe -cp commandline -D analyzer-optimize --run Main setup -si
+          haxe -cp commandline -D analyzer-optimize --run Main setup -si --no-lime-rebuild
           bash building/patch-lime-mobile.sh
 
       - name: Rebuilding Lime and Hxcpp

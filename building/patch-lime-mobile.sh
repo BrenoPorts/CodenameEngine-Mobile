@@ -2,7 +2,8 @@
 set -e
 
 LIME_PATH="${1:-$(haxelib libpath lime)}"
-BINDINGS="$LIME_PATH/project/src/graphics/opengl/OpenGLBindings.cpp"
+BINDINGS="$LIME_PATH/project/src/bindings/opengl/OpenGLBindings.cpp"
+[ -f "$BINDINGS" ] || BINDINGS="$LIME_PATH/project/src/graphics/opengl/OpenGLBindings.cpp"
 BUILD_XML="$LIME_PATH/project/Build.xml"
 SDL_SYSTEM="$LIME_PATH/project/src/backend/sdl/SDLSystem.cpp"
 JNI_SOURCE="$LIME_PATH/project/src/system/JNI.cpp"
@@ -18,7 +19,7 @@ done
 if grep -q "LIME_MOBILE_CLEAR_DEPTH_PATCH" "$BINDINGS"; then
 	echo "OpenGLBindings.cpp is already patched."
 else
-	perl -0pi -e 's/([ \t]*)glClearDepth \(depth\);/$1#ifdef LIME_OPENGL_GL\n$1glClearDepth (depth);\n$1#else\n$1glClearDepthf (depth);\n$1#endif/g' "$BINDINGS"
+	perl -0pi -e 's/((?:lime_gl_clear_depth|HL_NAME\s*\(hl_gl_clear_depth\))\s*\(float depth\)\s*\{\n)([ \t]*)glClearDepth ?\(depth\);/$1#ifdef LIME_OPENGL_GL\n$2glClearDepth (depth);\n#else\n$2glClearDepthf (depth);\n#endif/g' "$BINDINGS"
 	printf '\n#define LIME_MOBILE_CLEAR_DEPTH_PATCH\n' >> "$BINDINGS"
 	echo "Patched OpenGLBindings.cpp for OpenGL ES."
 fi
