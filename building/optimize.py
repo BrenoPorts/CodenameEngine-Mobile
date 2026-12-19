@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -11,7 +12,21 @@ try:
 except ImportError:
     Image = None
 
+try:
+    import oxipng
+except ImportError:
+    oxipng = None
+
 SKIP_DIRS = {".git", ".haxelib", "export", "node_modules"}
+JUNK_FILES = {".ds_store", "thumbs.db", "desktop.ini"}
+
+
+def file_hash(path):
+    digest = hashlib.sha1()
+    with open(path, "rb") as file:
+        for chunk in iter(lambda: file.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def format_size(size):
@@ -54,7 +69,16 @@ def encode_png(image):
     return buffer.getvalue()
 
 
-def optimize_png(path, palette):
+def oxipng_pass(data, level):
+    if oxipng is None:
+        return data
+    try:
+        return oxipng.optimize_from_memory(data, level=level, strip=oxipng.StripChunks.safe())
+    except Exception:
+        return data
+
+
+def optimize_png(path, palette, level):
     with open(path, "rb") as file:
         original = file.read()
     with Image.open(io.BytesIO(original)) as source:
@@ -70,7 +94,7 @@ def optimize_png(path, palette):
         best = original
         for candidate in candidates:
             try:
-                data = encode_png(candidate)
+                data = oxipng_pass(encode_png(candidate), level)
             except (OSError, ValueError):
                 continue
             if len(data) >= len(best):
@@ -94,31 +118,56 @@ def optimize_json(path):
     return original, minified
 
 
-def optimize_atlas(path):
+def strip_layout_whitespace(element):
+    children = list(element)
+    if not children:
+        return
+    if element.text is not None and not element.text.strip():
+        element.text = None
+    for child in children:
+        if child.tail is not None and not child.tail.strip():
+            child.tail = None
+        strip_layout_whitespace(child)
+
+
+def optimize_xml(path):
     with open(path, "rb") as file:
         original = file.read()
+    if b"xmlns" in original or b"<!DOCTYPE" in original or b"<![CDATA[" in original:
+        return original, original
     try:
         root = ElementTree.fromstring(original)
     except ElementTree.ParseError:
         return original, original
-    if root.tag != "TextureAtlas":
+    if root.tag == "TextureAtlas":
+        for element in root.iter():
+            element.text = None
+            element.tail = None
+    else:
+        strip_layout_whitespace(root)
+    declaration = b'<?xml version="1.0" encoding="utf-8"?>' if original.lstrip().startswith(b"<?xml") else b""
+    minified = declaration + ElementTree.tostring(root, encoding="utf-8", xml_declaration=False)
+    try:
+        ElementTree.fromstring(minified)
+    except ElementTree.ParseError:
         return original, original
-    for element in root.iter():
-        element.text = None
-        element.tail = None
-    minified = b'<?xml version="1.0" encoding="utf-8"?>' + ElementTree.tostring(root, encoding="utf-8", xml_declaration=False)
     return original, minified
 
 
 def process(task):
-    path, kind, palette, dry_run = task
+    path, kind, palette, level, dry_run = task
     try:
+        if kind == "junk":
+            size = os.path.getsize(path)
+            if not dry_run:
+                os.remove(path)
+            return path, kind, size, 0, None
         if kind == "png":
-            original, optimized = optimize_png(path, palette)
+            original, optimized = optimize_png(path, palette, level)
         elif kind == "json":
             original, optimized = optimize_json(path)
         else:
-            original, optimized = optimize_atlas(path)
+            original, optimized = optimize_xml(path)
     except Exception as error:
         return path, kind, 0, 0, str(error)
     if len(optimized) >= len(original):
@@ -143,6 +192,8 @@ def collect(roots):
 
 
 def kind_of(path, kinds):
+    if "junk" in kinds and os.path.basename(path).lower() in JUNK_FILES:
+        return "junk"
     extension = os.path.splitext(path)[1].lower()
     if extension == ".png" and "png" in kinds:
         return "png"
@@ -154,11 +205,15 @@ def kind_of(path, kinds):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Losslessly optimize PNG, JSON and sprite atlas XML files.")
+    parser = argparse.ArgumentParser(description="Losslessly optimize PNG, JSON and XML files and remove junk files.")
     parser.add_argument("paths", nargs="*", default=["assets", "mods"], help="Files or folders to optimize")
     parser.add_argument("--no-png", action="store_true", help="Skip PNG images")
     parser.add_argument("--no-json", action="store_true", help="Skip JSON files")
-    parser.add_argument("--no-xml", action="store_true", help="Skip sprite atlas XML files")
+    parser.add_argument("--no-xml", action="store_true", help="Skip XML files")
+    parser.add_argument("--no-junk", action="store_true", help="Keep junk files such as .DS_Store and Thumbs.db")
+    parser.add_argument("--level", type=int, default=4, choices=range(0, 7), help="oxipng optimization level (0-6)")
+    parser.add_argument("--cache", help="File that remembers already optimized files so later runs skip them")
+    parser.add_argument("--duplicates", action="store_true", help="List files with identical contents")
     parser.add_argument("--no-palette", action="store_true", help="Do not convert images with 256 colors or less to palette PNGs")
     parser.add_argument("--dry-run", action="store_true", help="Report the savings without writing any file")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Number of parallel workers")
@@ -175,6 +230,18 @@ def main():
         kinds.add("json")
     if not args.no_xml:
         kinds.add("xml")
+    if not args.no_junk:
+        kinds.add("junk")
+    if "png" in kinds and oxipng is None:
+        print("pyoxipng is not installed, using Pillow only for PNG files (pip install pyoxipng)", file=sys.stderr)
+
+    cache = {}
+    if args.cache and os.path.isfile(args.cache):
+        try:
+            with open(args.cache, "r", encoding="utf-8") as file:
+                cache = json.load(file)
+        except (OSError, json.JSONDecodeError):
+            cache = {}
 
     roots = [path for path in args.paths if os.path.exists(path)]
     if not roots:
@@ -182,12 +249,20 @@ def main():
         return 0
 
     tasks = []
+    hashes = {}
+    skipped = 0
     for path in collect(roots):
         kind = kind_of(path, kinds)
-        if kind is not None:
-            tasks.append((path, kind, not args.no_palette, args.dry_run))
+        if args.duplicates and kind != "junk":
+            hashes.setdefault(file_hash(path), []).append(path)
+        if kind is None:
+            continue
+        if kind != "junk" and cache.get(os.path.abspath(path)) == file_hash(path):
+            skipped += 1
+            continue
+        tasks.append((path, kind, not args.no_palette, args.level, args.dry_run))
 
-    totals = {kind: [0, 0, 0] for kind in ("png", "json", "xml")}
+    totals = {kind: [0, 0, 0] for kind in ("png", "json", "xml", "junk")}
     errors = 0
     with ProcessPoolExecutor(max_workers=max(1, args.jobs)) as executor:
         for path, kind, before, after, error in executor.map(process, tasks, chunksize=8):
@@ -197,6 +272,8 @@ def main():
                 continue
             totals[kind][0] += before
             totals[kind][1] += after
+            if args.cache and not args.dry_run and kind != "junk":
+                cache[os.path.abspath(path)] = file_hash(path)
             if after < before:
                 totals[kind][2] += 1
                 if args.verbose:
@@ -209,6 +286,15 @@ def main():
         saved = before - after
         saved_total += saved
         print(f"{kind.upper()}: {count} files optimized, {format_size(before)} -> {format_size(after)} (saved {format_size(saved)})")
+    if skipped:
+        print(f"Skipped {skipped} files already optimized")
+    if args.duplicates:
+        for paths in hashes.values():
+            if len(paths) > 1:
+                print("Duplicates: " + ", ".join(sorted(paths)))
+    if args.cache and not args.dry_run:
+        with open(args.cache, "w", encoding="utf-8") as file:
+            json.dump(cache, file)
     action = "Would save" if args.dry_run else "Saved"
     print(f"{action} {format_size(saved_total)} in total")
     return 1 if errors else 0

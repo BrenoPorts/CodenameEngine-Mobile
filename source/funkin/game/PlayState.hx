@@ -314,6 +314,7 @@ class PlayState extends MusicBeatState
 
 	public var hitbox:funkin.mobile.Hitbox;
 	public var mobileArrows:Bool = false;
+	public var mobilePauseCircle:FlxSprite;
 	/**
 	 * Camera for the HUD (notes, misses).
 	 */
@@ -1021,8 +1022,20 @@ class PlayState extends MusicBeatState
 		hitbox.arrowTargets = getMobileArrowTargets;
 		hitbox.arrowCamera = camHUD;
 		applyMobileArrowsLayout();
+		if (mobilePauseCircle == null) {
+			mobilePauseCircle = new FlxSprite().loadGraphic(Paths.image('mobile/pauseCircle'));
+			mobilePauseCircle.scale.set(0.84, 0.8);
+			mobilePauseCircle.updateHitbox();
+			mobilePauseCircle.scrollFactor.set();
+			mobilePauseCircle.antialiasing = true;
+			mobilePauseCircle.alpha = 0.1;
+			mobilePauseCircle.cameras = [createMobileCamera()];
+			add(mobilePauseCircle);
+		}
 		addPauseButton();
-		mobilePauseButton.alpha = 0.6;
+		mobilePauseButton.alpha = 1;
+		mobilePauseCircle.x = mobilePauseButton.x + mobilePauseButton.width / 2 - mobilePauseCircle.width / 2;
+		mobilePauseCircle.y = mobilePauseButton.y + mobilePauseButton.height / 2 - mobilePauseCircle.height / 2;
 	}
 
 	function getMobilePlayerLine():StrumLine {

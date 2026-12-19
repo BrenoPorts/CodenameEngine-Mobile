@@ -213,6 +213,9 @@ class FreeplayState extends MusicBeatState
 		interpColor = new FlxInterpolateColor(bg.color);
 
 		addBackButton();
+		#if mobile
+		if (mobileBackButton != null) mobileBackButton.alpha = 0.3;
+		#end
 	}
 
 	#if PRELOAD_ALL
