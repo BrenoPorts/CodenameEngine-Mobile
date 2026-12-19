@@ -41,7 +41,7 @@ class Options
 	public static var invisibleHitbox:Bool = false;
 	public static var antiCrash:Bool = true;
 	@:doNotSave public static var hitboxOpacity:Float = 25;
-	public static var screenStyle:String = "Original";
+	public static var screenStyle:String = "Auto";
 	public static var hitboxMode:String = "Four Lanes";
 	@:doNotSave public static var hitboxStyle:String = "Gradient";
 	public static var hitboxColors:String = "Classic";
