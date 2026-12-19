@@ -58,7 +58,7 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 	public static inline var MODE_DOUBLE_DPAD:String = "Double D-Pad";
 	public static var MODES:Array<String> = [MODE_LANES, MODE_TRIANGLE, MODE_ARROWS, MODE_DPAD_LEFT, MODE_DPAD_RIGHT, MODE_DOUBLE_DPAD];
 
-	public static var STYLES:Array<String> = ["Gradient", "Solid", "Outline", "Bottom Glow", "Edges", "Rounded", "Neon", "Arrows", "Corners"];
+	public static var STYLES:Array<String> = ["QT", "Gradient", "Solid", "Outline", "Bottom Glow", "Edges", "Rounded", "Neon", "Arrows", "Corners"];
 	public static var COLOR_MODES:Array<String> = ["Classic", "Pastel", "Neon", "White"];
 
 	public static var ARROWS_SCALE:Float = 1.25;
@@ -66,6 +66,9 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 	public static var ARROWS_RAISE:Float = 35;
 	public static var ARROWS_BAND:Float = 1.1;
 	public static var STICKY_SLACK:Float = 18;
+	public static var QT_STICKY_SLACK:Float = 45;
+	public static var QT_PRESSED_ALPHA:Float = 0.3;
+	public static var QT_BORDER:Int = 4;
 	public static var OPPONENT_SCALE:Float = 0.45;
 
 	public static var laneColors:Array<FlxColor> = [0xFFC24B99, 0xFF00FFFF, 0xFF12FA05, 0xFFF9393F];
@@ -214,7 +217,7 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 		{
 			var bounds = triangleBounds(i, gameWidth, gameHeight);
 			var zone = new HitboxZone(i);
-			zone.loadGraphic(createTriangleBitmap(i, gameWidth, gameHeight));
+			zone.loadGraphic(createTriangleBitmap(i, gameWidth, gameHeight, isQTStyle()));
 			zone.setPosition(bounds.x, bounds.y);
 			zone.color = getLaneColor(i);
 			var lane = i;
@@ -381,7 +384,8 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 		}
 		if (zone.contains(x, y))
 			return true;
-		for (offset in [[STICKY_SLACK, 0], [-STICKY_SLACK, 0], [0, STICKY_SLACK], [0, -STICKY_SLACK]])
+		var slack = isQTStyle() ? QT_STICKY_SLACK : STICKY_SLACK;
+		for (offset in [[slack, 0], [-slack, 0], [0, slack], [0, -slack]])
 			if (zone.contains(x + offset[0], y + offset[1]))
 				return true;
 		return false;
@@ -488,9 +492,14 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 		}
 	}
 
+	inline function isQTStyle():Bool
+		return style == "QT";
+
 	function idleAlphaFor(zone:HitboxZone):Float
 	{
 		if (Options.invisibleHitbox || mode == MODE_ARROWS)
+			return 0;
+		if (isQTStyle() && zone.tinted)
 			return 0;
 		var opacity = Options.hitboxOpacity / 100;
 		if (!zone.tinted)
@@ -502,6 +511,8 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 	{
 		if (Options.invisibleHitbox || mode == MODE_ARROWS)
 			return 0;
+		if (isQTStyle() && zone.tinted)
+			return QT_PRESSED_ALPHA;
 		var opacity = Options.hitboxOpacity / 100;
 		return zone.tinted ? opacity : Math.min(1, Math.max(opacity, 0.35) * 1.6);
 	}
@@ -547,6 +558,8 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 			var idle = idleAlphaFor(zone);
 			if (pressedZones.exists(zone))
 				zone.alpha = pressedAlphaFor(zone);
+			else if (isQTStyle() && zone.tinted)
+				zone.alpha = idle;
 			else if (Math.abs(zone.alpha - idle) > 0.005)
 				zone.alpha += (idle - zone.alpha) * fade;
 			else
@@ -600,7 +613,7 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 		return true;
 	}
 
-	static function createTriangleBitmap(index:Int, width:Float, height:Float):BitmapData
+	static function createTriangleBitmap(index:Int, width:Float, height:Float, qt:Bool = false):BitmapData
 	{
 		var bounds = triangleBounds(index, width, height);
 		var cx = width / 2 - bounds.x;
@@ -612,13 +625,14 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 			case 2: [[0, 0], [bounds.width, 0], [cx, cy]];
 			default: [[bounds.width, 0], [bounds.width, bounds.height], [cx, cy]];
 		}
-		var inset = triangleBorder / 2;
+		var border = qt ? QT_BORDER : triangleBorder;
+		var inset = border / 2;
 		var clampX = (v:Float) -> Math.max(inset, Math.min(bounds.width - inset, v));
 		var clampY = (v:Float) -> Math.max(inset, Math.min(bounds.height - inset, v));
 
 		var shape = new Shape();
-		shape.graphics.lineStyle(triangleBorder, 0xFFFFFF, 1);
-		shape.graphics.beginFill(0xFFFFFF, 0.3);
+		shape.graphics.lineStyle(border, qt ? 0x000000 : 0xFFFFFF, 1);
+		shape.graphics.beginFill(0xFFFFFF, qt ? 1 : 0.3);
 		shape.graphics.moveTo(clampX(points[0][0]), clampY(points[0][1]));
 		for (i in 1...points.length)
 			shape.graphics.lineTo(clampX(points[i][0]), clampY(points[i][1]));
@@ -688,6 +702,12 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 	{
 		return switch (style)
 		{
+			case "QT":
+				var bitmap = new BitmapData(width, height, true, 0xFF000000);
+				if (width > QT_BORDER * 2 && height > QT_BORDER * 2)
+					bitmap.fillRect(new Rectangle(QT_BORDER, QT_BORDER, width - QT_BORDER * 2, height - QT_BORDER * 2), 0xFFFFFFFF);
+				bitmap;
+
 			case "Solid":
 				var bitmap = new BitmapData(width, height, true, 0x70FFFFFF);
 				bitmap.fillRect(new Rectangle(0, 0, 3, height), 0xFFFFFFFF);

@@ -43,7 +43,7 @@ class Options
 	@:doNotSave public static var hitboxOpacity:Float = 25;
 	public static var screenStyle:String = "Auto";
 	public static var hitboxMode:String = "Four Lanes";
-	@:doNotSave public static var hitboxStyle:String = "Gradient";
+	@:doNotSave public static var hitboxStyle:String = "QT";
 	public static var hitboxColors:String = "Classic";
 	@:doNotSave public static var hitboxHint:Bool = false;
 	public static var invisiblePauseButton:Bool = false;
