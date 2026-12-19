@@ -81,27 +81,8 @@ class FunkinRatioScaleMode extends RatioScaleMode {
 	static inline function isFullCamera(camera:flixel.FlxCamera, oldWidth:Int, oldHeight:Int):Bool
 		return camera.x == 0 && camera.y == 0 && ((camera.width == oldWidth && camera.height == oldHeight) || (camera.width == FlxG.initialWidth && camera.height == FlxG.initialHeight));
 
-	public static inline var AUTO_FULL_RATIO:Float = 1.85;
-
-	public static function isFullScreenStyle():Bool {
-		#if mobile
-		return switch (Options.screenStyle) {
-			case "Full": true;
-			case "Original": false;
-			default: isWideDevice();
-		}
-		#else
-		return false;
-		#end
-	}
-
-	public static function isWideDevice():Bool {
-		var stage = openfl.Lib.current.stage;
-		if (stage == null || stage.stageWidth <= 0 || stage.stageHeight <= 0) return false;
-		var longSide:Float = Math.max(stage.stageWidth, stage.stageHeight);
-		var shortSide:Float = Math.min(stage.stageWidth, stage.stageHeight);
-		return longSide / shortSide >= AUTO_FULL_RATIO;
-	}
+	public static inline function isFullScreenStyle():Bool
+		return #if mobile true #else false #end;
 
 	public static function refresh() {
 		@:privateAccess

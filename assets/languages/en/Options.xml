@@ -22,7 +22,7 @@
 		<str id="optionsTree.language-desc">Change the language that the engine uses.</str>
 
 		<str id="optionsTree.mobile-name">Mobile Options</str>
-		<str id="optionsTree.mobile-desc">Change mobile options such as haptics and the screen style.</str>
+		<str id="optionsTree.mobile-desc">Change mobile options such as haptics.</str>
 
 		<str id="optionsTree.miscellaneous-name">Miscellaneous</str>
 		<str id="optionsTree.miscellaneous-desc">Use this menu to reset save data or engine settings.</str>
@@ -182,8 +182,6 @@
 	</group>
 
 	<group name="MobileOptions" prefix="MobileOptions.">
-		<str id="screenStyle-name">Screen Style</str>
-		<str id="screenStyle-desc">Auto picks Full on long phone screens and Original on 16:9 screens and tablets. Original keeps the game at 16:9 with black borders. Full expands the game to fill the whole screen without borders or stretching, showing a bit more on the sides. Notes and the HUD stay away from the camera cutout.</str>
 		<str id="hapticsMode-name">Haptics</str>
 		<str id="hapticsMode-desc">When the device vibrates. None turns it off, Only Notes vibrates when you hit or miss a note and when you die, All also vibrates in menus.</str>
 		<str id="hapticsIntensity-name">Haptics Intensity</str>

@@ -19,8 +19,17 @@ class GameplayOptions extends TreeMenuScreen {
 		add(new Checkbox(getNameID('downscroll'), getDescID('downscroll'), 'downscroll'));
 		#end
 		add(new Checkbox(getNameID('ghostTapping'), getDescID('ghostTapping'), 'ghostTapping'));
+		#if mobile
+		Options.centeredFields = false;
+		if (Flags.ALLOW_CENTERED_FIELDS) {
+			var centeredOption = new Checkbox(getNameID('centeredFields'), getDescID('centeredFields'), 'centeredFields');
+			centeredOption.locked = true;
+			add(centeredOption);
+		}
+		#else
 		if (Flags.ALLOW_CENTERED_FIELDS)
 			add(new Checkbox(getNameID('centeredFields'), getDescID('centeredFields'), 'centeredFields'));
+		#end
 		add(new Checkbox(getNameID('naughtyness'), getDescID('naughtyness'), 'naughtyness'));
 		add(new Checkbox(getNameID('camZoomOnBeat'), getDescID('camZoomOnBeat'), 'camZoomOnBeat'));
 		add(new Checkbox(getNameID('autoPause'), getDescID('autoPause'), 'autoPause', __changeAutoPause));

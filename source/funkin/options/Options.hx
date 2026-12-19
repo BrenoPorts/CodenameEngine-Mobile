@@ -39,7 +39,6 @@ class Options
 	public static var fpsCounterStats:Bool = true;
 	public static var autoPause:Bool = true;
 	public static var antiCrash:Bool = true;
-	public static var screenStyle:String = "Auto";
 	public static var hapticsMode:String = "All";
 	public static var hapticsIntensity:Float = 1;
 	public static var antialiasing:Bool = true;

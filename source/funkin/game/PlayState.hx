@@ -833,7 +833,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		var canCenter:Bool = Options.centeredFields && Flags.ALLOW_CENTERED_FIELDS && !coopMode;
+		var canCenter:Bool = #if mobile false #else Options.centeredFields && Flags.ALLOW_CENTERED_FIELDS && !coopMode #end;
 		for(i=>strumLine in SONG.strumLines) {
 			if (strumLine == null) continue;
 
@@ -1045,7 +1045,7 @@ class PlayState extends MusicBeatState
 		for (strLine in strumLines.members) {
 			if (strLine == null) continue;
 			if (strLine.cpu) {
-				var shown = !opponentShown && strLine.data != null && strLine.data.visible != false && !Options.centeredFields;
+				var shown = !opponentShown && strLine.data != null && strLine.data.visible != false;
 				strLine.visible = shown;
 				if (!shown) continue;
 				opponentShown = true;
