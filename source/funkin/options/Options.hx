@@ -49,7 +49,6 @@ class Options
 	public static var invisiblePauseButton:Bool = false;
 	public static var hapticsMode:String = "All";
 	public static var hapticsIntensity:Float = 1;
-	@:doNotSave public static var storageType:String = "Data";
 	public static var antialiasing:Bool = true;
 	public static var volume:Float = 1;
 	public static var volumeMusic:Float = 1;

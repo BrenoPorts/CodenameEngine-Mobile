@@ -18,15 +18,11 @@ class StorageUtil
 	public static final LOGS_FOLDER:String = "logs";
 
 	public static final STORAGE_DATA:String = "Data";
-	public static final STORAGE_MEDIA:String = "Media";
-	public static final STORAGE_OBB:String = "Obb";
 	public static final STORAGE_EXTERNAL:String = "External";
-	public static final STORAGE_TYPES:Array<String> = [STORAGE_DATA, STORAGE_MEDIA, STORAGE_OBB, STORAGE_EXTERNAL];
 
 	public static final EXTERNAL_FOLDER:String = ".CodenameEngine";
 	public static final USER_FOLDERS:Array<String> = [MODS_FOLDER, ADDONS_FOLDER];
 
-	static final STORAGE_TYPE_FILE:String = "storage_type.txt";
 	static final STORAGE_PATH_FILE:String = "storage_path.txt";
 	static final REEXTRACT_FILE:String = "reextract.txt";
 	public static final CRASH_FOLDER:String = "crash";
@@ -51,11 +47,10 @@ class StorageUtil
 	{
 		#if android
 		activeStorageType = STORAGE_DATA;
-		var type = getStorageType();
-		var path = getDirectoryForType(type);
-		if (path != null && isWritable(path))
+		var path = getExternalFolder();
+		if (path != null && AndroidStorage.isMounted() && hasStoragePermission() && isWritable(path))
 		{
-			activeStorageType = type;
+			activeStorageType = STORAGE_EXTERNAL;
 			return path;
 		}
 		return getDataDirectory();
@@ -65,32 +60,6 @@ class StorageUtil
 		return Path.addTrailingSlash(Sys.getCwd());
 		#else
 		return "";
-		#end
-	}
-
-	public static function getDirectoryForType(type:String):String
-	{
-		#if android
-		var path:String = null;
-		switch (type)
-		{
-			case STORAGE_MEDIA:
-				path = AndroidStorage.getPath(MEDIA);
-			case STORAGE_OBB:
-				path = AndroidStorage.getPath(OBB);
-			case STORAGE_EXTERNAL:
-				if (AndroidStorage.hasStoragePermission())
-					path = AndroidStorage.getPath(ROOT, EXTERNAL_FOLDER);
-				else
-					AndroidStorage.requestStoragePermission();
-			default:
-				path = getDataDirectory();
-		}
-		if (type != STORAGE_DATA && !AndroidStorage.isMounted())
-			path = null;
-		return (path == null || path.length == 0) ? null : Path.addTrailingSlash(path);
-		#else
-		return storageDirectory;
 		#end
 	}
 
@@ -135,27 +104,6 @@ class StorageUtil
 		#end
 	}
 
-	public static function getStorageType():String
-	{
-		var type = readSetting(STORAGE_TYPE_FILE);
-		return (type != null && STORAGE_TYPES.contains(type)) ? type : STORAGE_DATA;
-	}
-
-	public static function setStorageType(type:String)
-	{
-		if (!STORAGE_TYPES.contains(type))
-			type = STORAGE_DATA;
-		writeSetting(STORAGE_TYPE_FILE, type);
-
-		#if android
-		if (type == STORAGE_EXTERNAL && !AndroidStorage.hasStoragePermission())
-			AndroidStorage.requestStoragePermission();
-		#end
-	}
-
-	public static function hasStorageTypeSetting():Bool
-		return readSetting(STORAGE_TYPE_FILE) != null;
-
 	public static function getExternalFolder():String
 	{
 		#if android
@@ -182,27 +130,11 @@ class StorageUtil
 	public static function autoDetectStorageType():Bool
 	{
 		#if android
-		if (hasStorageTypeSetting())
-		{
-			if (getStorageType() == STORAGE_EXTERNAL && !hasStoragePermission())
-				return false;
-			return true;
-		}
-
-		if (hasStoragePermission())
-			return applyDetectedType(STORAGE_EXTERNAL);
-
-		if (!externalFolderExists())
-		{
-			for (type in [STORAGE_DATA, STORAGE_MEDIA, STORAGE_OBB])
-			{
-				var path = getDirectoryForType(type);
-				if (path != null && hasExistingInstall(path))
-					return applyDetectedType(type);
-			}
-		}
-
-		return false;
+		if (!hasStoragePermission())
+			return false;
+		if (activeStorageType != STORAGE_EXTERNAL)
+			reload();
+		return activeStorageType == STORAGE_EXTERNAL;
 		#else
 		return true;
 		#end
@@ -210,21 +142,10 @@ class StorageUtil
 
 	public static function onPermissionResult(granted:Bool)
 	{
-		if (granted)
-			applyDetectedType(STORAGE_EXTERNAL);
-		else
-		{
-			Logs.trace('[StorageUtil] Storage permission denied, using Data instead', WARNING);
-			applyDetectedType(STORAGE_DATA);
-		}
-	}
-
-	public static function applyDetectedType(type:String):Bool
-	{
-		writeSetting(STORAGE_TYPE_FILE, type);
+		if (!granted)
+			return;
 		reload();
-		Logs.trace('[StorageUtil] Using storage type ${activeStorageType}: ${storageDirectory}', INFO);
-		return true;
+		Logs.trace('[StorageUtil] Using storage ${activeStorageType}: ${storageDirectory}', INFO);
 	}
 
 	public static function hasExistingInstall(?path:String):Bool
@@ -262,9 +183,6 @@ class StorageUtil
 		init();
 	}
 
-	public static inline function needsRestart():Bool
-		return getStorageType() != activeStorageType;
-
 	public static function init()
 	{
 		#if (sys && (mobile || switch))
@@ -275,7 +193,7 @@ class StorageUtil
 			createDirectory(path + folder);
 		createDirectory(path + LOGS_FOLDER);
 		createDirectory(path + CRASH_FOLDER);
-		if (activeStorageType == STORAGE_EXTERNAL || activeStorageType == STORAGE_MEDIA)
+		if (activeStorageType == STORAGE_EXTERNAL)
 			ensureNoMedia(path);
 		#end
 	}

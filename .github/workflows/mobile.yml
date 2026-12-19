@@ -69,7 +69,6 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       suffix: ${{ steps.plan.outputs.suffix }}
       libs: ${{ steps.libs.outputs.key }}
-      tag: ${{ steps.plan.outputs.tag }}
     steps:
       - name: Pulling the project file
         uses: actions/checkout@v7
@@ -96,7 +95,6 @@ jobs:
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "suffix=$VERSION-$SHORT_SHA${{ env.BUILD_TYPE == 'debug' && '-debug' || '' }}" >> $GITHUB_OUTPUT
-          echo "tag=v$VERSION-mobile-pre-$SHORT_SHA${{ env.BUILD_TYPE == 'debug' && '-debug' || '' }}" >> $GITHUB_OUTPUT
           {
             echo "### Build plan"
             echo "| Setting | Value |"
@@ -490,53 +488,3 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  prerelease:
-    name: Publishing Pre-release
-    needs: [prepare, android, ios]
-    if: always() && github.event_name == 'push' && needs.prepare.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - name: Downloading builds
-        uses: actions/download-artifact@v8
-        with:
-          pattern: CodenameEngine-*
-          path: release
-          merge-multiple: true
-
-      - name: Checking builds
-        run: |
-          ls -la release
-          if [ -z "$(ls release/*.apk release/*.ipa 2>/dev/null)" ]; then
-            echo "::error::No builds were found to publish."
-            exit 1
-          fi
-          mv release/CodenameEngine-arm64.apk "release/CodenameEngine-${{ needs.prepare.outputs.tag }}-arm64.apk" 2>/dev/null || true
-          mv release/CodenameEngine.ipa "release/CodenameEngine-${{ needs.prepare.outputs.tag }}.ipa" 2>/dev/null || true
-          cd release
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
-      - name: Publishing
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.prepare.outputs.tag }}
-          name: Codename Engine Mobile ${{ needs.prepare.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          prerelease: true
-          make_latest: false
-          generate_release_notes: true
-          fail_on_unmatched_files: false
-          files: |
-            release/*.apk
-            release/*.ipa
-            release/SHA256SUMS.txt
-
-      - name: Writing summary
-        run: |
-          {
-            echo "### Pre-release"
-            echo "Published \`${{ needs.prepare.outputs.tag }}\`."
-          } >> $GITHUB_STEP_SUMMARY
