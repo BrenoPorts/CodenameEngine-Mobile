@@ -154,7 +154,7 @@ class MainMenuState extends MusicBeatState
 
 			var upP = controls.UP_P;
 			var downP = controls.DOWN_P;
-			var scroll = FlxG.mouse.wheel - TouchUtil.verticalScroll;
+			var scroll = FlxG.mouse.wheel;
 
 			if (upP || downP || scroll != 0)  // like this we wont break mods that expect a 0 change event when calling sometimes  - Nex
 				changeItem((upP ? -1 : 0) + (downP ? 1 : 0) - scroll);
@@ -174,10 +174,14 @@ class MainMenuState extends MusicBeatState
 				selectItem();
 
 			if (menuItems != null && !selectedSomethin && !MobileButton.isBlocking() && !TouchUtil.overlaps(versionText)) {
+				if (TouchUtil.justPressed) {
+					var pressed = TouchUtil.pickRow(menuItems.members, null, 10);
+					if (pressed >= 0 && pressed != curSelected) changeItem(pressed - curSelected);
+				}
 				var index = TouchUtil.tappedRow(menuItems.members, null, 10);
 				if (index >= 0) {
 					if (curSelected != index) changeItem(index - curSelected);
-					else selectItem();
+					selectItem();
 				}
 			}
 		}

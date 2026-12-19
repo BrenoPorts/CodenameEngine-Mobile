@@ -48,8 +48,8 @@ class Hitbox extends FlxBasic
 		FlxG.signals.preUpdate.add(onPreUpdate);
 	}
 
-	public static inline function isArrowsMode():Bool
-		return true;
+	public static function isArrowsMode():Bool
+		return #if mobile !ExternalInput.connected #else false #end;
 
 	public static function getArrowsAmplification():Float
 	{

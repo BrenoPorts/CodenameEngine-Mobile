@@ -313,6 +313,7 @@ class PlayState extends MusicBeatState
 	public var iconArray:Array<HealthIcon> = [];
 
 	public var hitbox:funkin.mobile.Hitbox;
+	public var mobileArrows:Bool = false;
 	/**
 	 * Camera for the HUD (notes, misses).
 	 */
@@ -723,7 +724,10 @@ class PlayState extends MusicBeatState
 		FlxG.cameras.add(camHUD = new HudCamera(), false);
 		camHUD.bgColor.alpha = 0;
 
-		downscroll = Options.downscroll #if mobile || funkin.mobile.Hitbox.isArrowsMode() #end;
+		#if mobile
+		mobileArrows = funkin.mobile.Hitbox.isArrowsMode();
+		#end
+		downscroll = Options.downscroll #if mobile || mobileArrows #end;
 
 		persistentUpdate = true;
 		persistentDraw = true;
@@ -833,7 +837,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		var canCenter:Bool = #if mobile false #else Options.centeredFields && Flags.ALLOW_CENTERED_FIELDS && !coopMode #end;
+		var canCenter:Bool = #if mobile !mobileArrows && #end Options.centeredFields && Flags.ALLOW_CENTERED_FIELDS && !coopMode;
 		for(i=>strumLine in SONG.strumLines) {
 			if (strumLine == null) continue;
 
@@ -853,7 +857,7 @@ class PlayState extends MusicBeatState
 			var strScale:Float = strumLine.strumScale != null ? strumLine.strumScale : 1;
 			var isPlayerLine:Bool = !(strumLine.type == 2 || (!coopMode && !((strumLine.type == 1 && !opponentMode) || (strumLine.type == 0 && opponentMode))));
 			#if mobile
-			if (isPlayerLine && funkin.mobile.Hitbox.isArrowsMode())
+			if (isPlayerLine && mobileArrows)
 				strScale *= funkin.mobile.Hitbox.getArrowsScale();
 			#end
 			var strSpacing:Float = strumLine.strumSpacing == null ? 1 : strumLine.strumSpacing;
@@ -1039,7 +1043,7 @@ class PlayState extends MusicBeatState
 	}
 
 	public function applyMobileArrowsLayout() {
-		if (!funkin.mobile.Hitbox.isArrowsMode()) return;
+		if (!mobileArrows) return;
 		var area = funkin.backend.utils.ScreenUtil.usableArea();
 		var opponentShown = false;
 		for (strLine in strumLines.members) {

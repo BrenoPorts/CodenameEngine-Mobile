@@ -10,26 +10,16 @@ class GameplayOptions extends TreeMenuScreen {
 	public function new() {
 		super('optionsTree.gameplay-name', 'optionsTree.gameplay-desc', 'GameplayOptions.');
 
-		#if mobile
-		Options.downscroll = true;
+		var touchOnly = #if mobile !funkin.mobile.ExternalInput.connected #else false #end;
 		var downscrollOption = new Checkbox(getNameID('downscroll'), getDescID('downscroll'), 'downscroll');
-		downscrollOption.locked = true;
+		downscrollOption.locked = touchOnly;
 		add(downscrollOption);
-		#else
-		add(new Checkbox(getNameID('downscroll'), getDescID('downscroll'), 'downscroll'));
-		#end
 		add(new Checkbox(getNameID('ghostTapping'), getDescID('ghostTapping'), 'ghostTapping'));
-		#if mobile
-		Options.centeredFields = false;
 		if (Flags.ALLOW_CENTERED_FIELDS) {
 			var centeredOption = new Checkbox(getNameID('centeredFields'), getDescID('centeredFields'), 'centeredFields');
-			centeredOption.locked = true;
+			centeredOption.locked = touchOnly;
 			add(centeredOption);
 		}
-		#else
-		if (Flags.ALLOW_CENTERED_FIELDS)
-			add(new Checkbox(getNameID('centeredFields'), getDescID('centeredFields'), 'centeredFields'));
-		#end
 		add(new Checkbox(getNameID('naughtyness'), getDescID('naughtyness'), 'naughtyness'));
 		add(new Checkbox(getNameID('camZoomOnBeat'), getDescID('camZoomOnBeat'), 'camZoomOnBeat'));
 		add(new Checkbox(getNameID('autoPause'), getDescID('autoPause'), 'autoPause', __changeAutoPause));

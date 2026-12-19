@@ -169,6 +169,7 @@ class Main extends Sprite
 		funkin.mobile.TouchUtil.init();
 		#if mobile
 		funkin.mobile.TouchPointerPlugin.initialize();
+		funkin.mobile.ExternalInput.init();
 		#end
 		FlxG.signals.focusGained.add(onFocus);
 		FlxG.signals.preStateSwitch.add(onStateSwitch);
