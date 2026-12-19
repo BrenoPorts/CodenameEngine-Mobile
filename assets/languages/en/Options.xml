@@ -22,7 +22,7 @@
 		<str id="optionsTree.language-desc">Change the language that the engine uses.</str>
 
 		<str id="optionsTree.mobile-name">Mobile Options</str>
-		<str id="optionsTree.mobile-desc">Change mobile options such as the Hitbox.</str>
+		<str id="optionsTree.mobile-desc">Change mobile options such as haptics and the screen style.</str>
 
 		<str id="optionsTree.miscellaneous-name">Miscellaneous</str>
 		<str id="optionsTree.miscellaneous-desc">Use this menu to reset save data or engine settings.</str>
@@ -182,14 +182,8 @@
 	</group>
 
 	<group name="MobileOptions" prefix="MobileOptions.">
-		<str id="invisibleHitbox-name">Invisible Hitbox</str>
-		<str id="invisibleHitbox-desc">If checked, the hitbox lanes will not light up when you touch them.</str>
 		<str id="screenStyle-name">Screen Style</str>
 		<str id="screenStyle-desc">Auto picks Full on long phone screens and Original on 16:9 screens and tablets. Original keeps the game at 16:9 with black borders. Full expands the game to fill the whole screen without borders or stretching, showing a bit more on the sides. Notes and the HUD stay away from the camera cutout.</str>
-		<str id="hitboxMode-name">Hitbox Mode</str>
-		<str id="hitboxMode-desc">Four Lanes splits the screen into one lane per arrow. Triangle splits it into four triangles pointing to each side. Arrows uses your strums as big buttons, and shows the opponent's strums small next to the health bar without their notes. The D-Pad modes show arrow buttons in the corners. Modes other than Four Lanes and Arrows need songs with four keys.</str>
-		<str id="invisiblePauseButton-name">Invisible Pause Button</str>
-		<str id="invisiblePauseButton-desc">If checked, the pause button will be invisible during songs, but you can still tap it to pause.</str>
 		<str id="hapticsMode-name">Haptics</str>
 		<str id="hapticsMode-desc">When the device vibrates. None turns it off, Only Notes vibrates when you hit or miss a note and when you die, All also vibrates in menus.</str>
 		<str id="hapticsIntensity-name">Haptics Intensity</str>

@@ -1018,7 +1018,7 @@ class PlayState extends MusicBeatState
 		hitbox.arrowCamera = camHUD;
 		applyMobileArrowsLayout();
 		addPauseButton();
-		mobilePauseButton.alpha = Options.invisiblePauseButton ? 0 : 0.6;
+		mobilePauseButton.alpha = 0.6;
 	}
 
 	function getMobilePlayerLine():StrumLine {
