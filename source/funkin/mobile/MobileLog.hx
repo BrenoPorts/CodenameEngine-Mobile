@@ -30,8 +30,21 @@ class MobileLog
 		{
 			if (output == null)
 			{
-				funkin.backend.utils.StorageUtil.createDirectory(funkin.backend.utils.StorageUtil.storageDirectory + "logs");
-				output = File.write(getLogPath(), false);
+				var folder = funkin.backend.utils.StorageUtil.storageDirectory + "logs";
+				funkin.backend.utils.StorageUtil.createDirectory(folder);
+				var path = getLogPath();
+				try
+				{
+					if (sys.FileSystem.exists(path))
+					{
+						var previous = folder + "/previous.log";
+						if (sys.FileSystem.exists(previous))
+							sys.FileSystem.deleteFile(previous);
+						sys.FileSystem.rename(path, previous);
+					}
+				}
+				catch (_:Dynamic) {}
+				output = File.write(path, false);
 			}
 			output.writeString(line + "\n");
 			output.flush();
