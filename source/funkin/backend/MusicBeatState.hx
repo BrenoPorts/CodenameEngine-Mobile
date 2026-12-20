@@ -8,6 +8,7 @@ import funkin.backend.scripting.Script;
 import funkin.backend.scripting.ScriptPack;
 import funkin.backend.scripting.events.*;
 import funkin.backend.system.Conductor;
+import funkin.backend.system.modules.AntiCrash;
 import funkin.backend.system.Controls;
 import funkin.backend.system.GraphicCacheSprite;
 import funkin.backend.system.framerate.Framerate;
@@ -246,7 +247,19 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 	{
 		callOne("update", elapsed);
 
-		super.update(elapsed);
+		if (!AntiCrash.enabled) {
+			super.update(elapsed);
+			return;
+		}
+		for (basic in members)
+			if (basic != null && basic.exists && basic.active) {
+				try {
+					basic.update(elapsed);
+				} catch (e:Dynamic) {
+					basic.active = false;
+					AntiCrash.isolate(e, "update", basic);
+				}
+			}
 	}
 
 	@:noCompletion private var __beatReceivers:Array<IBeatReceiver> = [];
@@ -369,7 +382,15 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 	}
 
 	public override function destroy() {
-		super.destroy();
+		try {
+			super.destroy();
+		} catch (e:Dynamic) {
+			AntiCrash.isolate(e, "destroy", this);
+			if (members != null)
+				for (basic in members)
+					if (basic != null)
+						try basic.destroy() catch (_:Dynamic) {}
+		}
 		mobileBackButton = null;
 		mobilePauseButton = null;
 		removeMobileCamera();
@@ -381,9 +402,35 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 	public override function draw() {
 		graphicCache.draw();
 		var e = event("draw", EventManager.get(DrawEvent).recycle());
-		if (!e.cancelled)
-			super.draw();
+		if (!e.cancelled) {
+			if (!AntiCrash.enabled)
+				super.draw();
+			else {
+				if (persistentDraw || subState == null)
+					safeDrawMembers();
+				if (subState != null)
+					subState.draw();
+			}
+		}
 		event("postDraw", e);
+	}
+
+	function safeDrawMembers() {
+		@:privateAccess {
+			final oldDefaultCameras = flixel.FlxCamera._defaultCameras;
+			if (_cameras != null)
+				flixel.FlxCamera._defaultCameras = _cameras;
+			for (basic in members)
+				if (basic != null && basic.exists && basic.visible) {
+					try {
+						basic.draw();
+					} catch (e:Dynamic) {
+						basic.visible = false;
+						AntiCrash.isolate(e, "draw", basic);
+					}
+				}
+			flixel.FlxCamera._defaultCameras = oldDefaultCameras;
+		}
 	}
 
 	public override function switchTo(nextState:FlxState) {

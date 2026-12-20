@@ -134,6 +134,27 @@ class AntiCrash
 		handling = false;
 	}
 
+	public static function isolate(error:Dynamic, context:String, culprit:Dynamic):Void
+	{
+		var stack = CallStack.exceptionStack(true);
+		var message = describe(error);
+		totalCaught++;
+		lastError = message;
+		var name = culprit == null ? "null" : Type.getClassName(Type.getClass(culprit));
+		var category = classify(message, stack);
+		report(message, stack, '$context ($name)', category);
+		Script.curScript = null;
+		totalRecovered++;
+		var now = haxe.Timer.stamp();
+		if (now - lastIsolationNotice > 2)
+		{
+			lastIsolationNotice = now;
+			showNotice('Object disabled: ${shortName(name)}', hint(category, message));
+		}
+	}
+
+	static var lastIsolationNotice:Float = -10;
+
 	public static function handleStateCreateError(error:Dynamic, state:FlxState):Bool
 	{
 		var stack = CallStack.exceptionStack(true);

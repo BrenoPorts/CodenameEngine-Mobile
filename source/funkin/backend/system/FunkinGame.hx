@@ -22,18 +22,40 @@ class FunkinGame extends FlxGame {
 			} catch (e:Dynamic) {
 				var failed = _state;
 				attempts++;
-				if (attempts > 3 || !AntiCrash.handleStateCreateError(e, failed) || _nextState == null)
-					throw e;
+				var handled = attempts <= 3 && AntiCrash.handleStateCreateError(e, failed);
 				try {
-					if (failed != null) failed.destroy();
+					if (failed != null && failed.members != null) failed.destroy();
 				} catch (_:Dynamic) {}
-				_state = null;
+				_state = new flixel.FlxState();
+				if (!handled || _nextState == null)
+					throw e;
 			}
 		}
 		// draw once to put all images in gpu then put the last update time to now to prevent lag spikes or whatever
 		draw();
 		ticks = getTicks();
 		skipNextTickUpdate = true;
+	}
+
+	override function resizeGame(width:Int, height:Int):Void {
+		if (_state == null) {
+			FlxG.resizeGame(width, height);
+			return;
+		}
+		try {
+			super.resizeGame(width, height);
+		} catch (e:Dynamic) {
+			AntiCrash.isolate(e, "resize", _state);
+		}
+	}
+
+	override function update(deltaTime:Float):Void {
+		if (_state == null) {
+			if (_nextState != null)
+				switchState();
+			return;
+		}
+		super.update(deltaTime);
 	}
 
 	var __skipNextFullscreenToggle:Bool = false;
@@ -79,6 +101,8 @@ class FunkinGame extends FlxGame {
 	}
 
 	override function draw():Void {
+		if (_state == null)
+			return;
 		try {
 			super.draw();
 		} catch (e:Dynamic) {
