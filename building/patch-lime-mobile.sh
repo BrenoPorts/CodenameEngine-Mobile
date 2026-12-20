@@ -54,6 +54,12 @@ if [ -f "$OPENAL_CONFIG" ] && grep -q "HAVE_PROC_PIDPATH" "$OPENAL_CONFIG"; then
 	fi
 fi
 
+IOS_MAKEFILE="$LIME_PATH/templates/ios/template/{{app.file}}/haxe/makefile"
+if [ -f "$IOS_MAKEFILE" ] && grep -q "::CPP_BUILD_LIBRARY::\|::CPP_CACHE_WORKAROUND::" "$IOS_MAKEFILE"; then
+	perl -pi -e 's/::CPP_CACHE_WORKAROUND::\s*//g; s/::CPP_BUILD_LIBRARY::/hxcpp/g' "$IOS_MAKEFILE"
+	echo "Patched the iOS makefile template build library."
+fi
+
 if grep -q "LIME_MOBILE_TEX_LEVEL_PATCH" "$BINDINGS"; then
 	echo "OpenGLBindings.cpp texture level queries are already patched."
 else
