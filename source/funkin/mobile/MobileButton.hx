@@ -101,7 +101,7 @@ class MobileButton extends FlxSprite
 
 	public function isTouched(justPressedOnly:Bool = true):Bool
 	{
-		if (!enabled || !exists || !alive || !visible)
+		if (!enabled || !exists || !alive || !visible || ExternalInput.touchDisabled)
 			return false;
 
 		var camera = getDefaultCamera();
@@ -130,13 +130,15 @@ class MobileButton extends FlxSprite
 
 	public function containsScreenPoint(x:Float, y:Float):Bool
 	{
-		if (!enabled || !exists || !alive || !visible)
+		if (!enabled || !exists || !alive || !visible || ExternalInput.touchDisabled)
 			return false;
 		return x >= this.x - touchPadding && x <= this.x + width + touchPadding && y >= this.y - touchPadding && y <= this.y + height + touchPadding;
 	}
 
 	public function touchHits(point:FlxPoint, camera:FlxCamera):Bool
 	{
+		if (ExternalInput.touchDisabled)
+			return false;
 		var screen = getScreenPosition(null, camera);
 		var px = point.x - camera.scroll.x;
 		var py = point.y - camera.scroll.y;
@@ -166,6 +168,13 @@ class MobileButton extends FlxSprite
 			var target = pressTimer > 0 ? baseScale * 0.9 : baseScale;
 			scale.x = scale.y = scale.x + (target - scale.x) * Math.min(1, elapsed * 20);
 		}
+	}
+
+	override function draw()
+	{
+		if (ExternalInput.touchDisabled)
+			return;
+		super.draw();
 	}
 
 	function get_justPressed():Bool

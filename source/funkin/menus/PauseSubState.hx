@@ -43,6 +43,14 @@ class PauseSubState extends MusicBeatSubstate
 
 	private var __cancelDefault:Bool = false;
 
+	public var touchLayout:Bool = false;
+
+	public static inline var TOUCH_ITEM_X:Float = 150;
+	public static inline var TOUCH_ITEM_START_X:Float = 110;
+	public static inline var TOUCH_ITEM_SELECT_X:Float = 165;
+	public static inline var TOUCH_ITEM_SPACING:Float = 105;
+	public static inline var TOUCH_ITEM_TOP:Float = 150;
+
 	public function new(?items:Array<String>, ?selectCall:NameEvent->Void, ?excludeList:Array<ParentDisableable>) {
 		super();
 
@@ -83,6 +91,8 @@ class PauseSubState extends MusicBeatSubstate
 
 		if (__cancelDefault = event.cancelled) return;
 
+		touchLayout = #if mobile !funkin.mobile.ExternalInput.touchDisabled #else false #end;
+
 		var bg:FlxSprite = new FlxSprite().makeSolid(FlxG.width + 100, FlxG.height + 100, FlxColor.BLACK);
 		bg.updateHitbox();
 		bg.alpha = 0;
@@ -101,17 +111,21 @@ class PauseSubState extends MusicBeatSubstate
 		if(multiplayerInfo != null)
 			multiplayerText = new FunkinText(20, 15, 0, TU.translate(multiplayerInfo), 32, false);
 
-		for(k=>label in [levelInfo, levelDifficulty, deathCounter, multiplayerText]) {
-			if(label == null) continue;
+		var labels = [for (label in [levelInfo, levelDifficulty, deathCounter, multiplayerText]) if (label != null) label];
+		var labelsTop:Float = touchLayout ? FlxG.height - 155 - Math.max(0, labels.length - 3) * 32 - funkin.backend.utils.ScreenUtil.safeBottom : 15;
+		for(k=>label in labels) {
 			label.scrollFactor.set();
 			label.alpha = 0;
-			label.x = FlxG.width - (label.width + 20);
-			label.y = 15 + (32 * k);
-			FlxTween.tween(label, {alpha: 1, y: label.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3 * (k+1)});
+			label.x = FlxG.width - (label.width + 20) - (touchLayout ? funkin.backend.utils.ScreenUtil.safeRight : 0);
+			label.y = labelsTop + (32 * k);
+			if (touchLayout)
+				FlxTween.tween(label, {alpha: 1, y: label.y - 5}, 1.8, {ease: FlxEase.quartOut, startDelay: 0.3 + 0.1 * (k + 1)});
+			else
+				FlxTween.tween(label, {alpha: 1, y: label.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3 * (k+1)});
 			add(label);
 		}
 
-		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
+		FlxTween.tween(bg, {alpha: 0.6}, touchLayout ? 0.8 : 0.4, {ease: touchLayout ? FlxEase.quartOut : FlxEase.quartInOut});
 
 		grpMenuShit = new FlxTypedGroup<Alphabet>();
 		add(grpMenuShit);
@@ -119,11 +133,23 @@ class PauseSubState extends MusicBeatSubstate
 		for (i in 0...menuItems.length)
 		{
 			var pauseId = "pause." + TU.raw2Id(menuItems[i]);
-			var songText:Alphabet = new Alphabet(0, (70 * i) + 30, TU.translate(pauseId), "bold");
-			songText.isMenuItem = true;
-			songText.targetY = i;
-			grpMenuShit.add(songText);
+			if (touchLayout) {
+				var songText:Alphabet = new Alphabet(TOUCH_ITEM_START_X + funkin.backend.utils.ScreenUtil.safeLeft, TOUCH_ITEM_SPACING * i + TOUCH_ITEM_TOP, TU.translate(pauseId), "bold");
+				songText.isMenuItem = false;
+				songText.scrollFactor.set();
+				songText.alpha = 0;
+				FlxTween.tween(songText, {x: TOUCH_ITEM_X + funkin.backend.utils.ScreenUtil.safeLeft}, 0.4 * (i + 1), {ease: FlxEase.expoOut});
+				grpMenuShit.add(songText);
+			} else {
+				var songText:Alphabet = new Alphabet(0, (70 * i) + 30, TU.translate(pauseId), "bold");
+				songText.isMenuItem = true;
+				songText.targetY = i;
+				grpMenuShit.add(songText);
+			}
 		}
+
+		if (touchLayout)
+			playTouchIntro();
 
 		changeSelection();
 
@@ -152,16 +178,26 @@ class PauseSubState extends MusicBeatSubstate
 
 		var upP = controls.UP_P;
 		var downP = controls.DOWN_P;
-		var scroll = FlxG.mouse.wheel - TouchUtil.verticalScroll;
+		var scroll = touchLayout ? FlxG.mouse.wheel : FlxG.mouse.wheel - TouchUtil.verticalScroll;
 
 		if (upP || downP || scroll != 0)  // like this we wont break mods that expect a 0 change event when calling sometimes  - Nex
 			changeSelection((upP ? -1 : 0) + (downP ? 1 : 0) - scroll);
 
 		if (grpMenuShit != null) {
-			var index = TouchUtil.tappedRow(grpMenuShit.members, camera, 18);
+			if (touchLayout && TouchUtil.justPressed) {
+				var pressed = TouchUtil.pickRow(grpMenuShit.members, camera, 30);
+				if (pressed >= 0 && pressed != curSelected) {
+					changeSelection(pressed - curSelected);
+					funkin.mobile.Haptics.light();
+				}
+			}
+			var index = TouchUtil.tappedRow(grpMenuShit.members, camera, touchLayout ? 30 : 18);
 			if (index >= 0) {
 				if (index != curSelected) changeSelection(index - curSelected);
-				else selectOption();
+				else {
+					if (touchLayout) funkin.mobile.Haptics.medium();
+					selectOption();
+				}
 				return;
 			}
 		}
@@ -224,10 +260,12 @@ class PauseSubState extends MusicBeatSubstate
 
 	function changeSelection(change:Int = 0):Void
 	{
-		var event = EventManager.get(MenuChangeEvent).recycle(curSelected, FlxMath.wrap(curSelected + change, 0, menuItems.length-1), change, change != 0);
+		var target = touchLayout ? Std.int(FlxMath.bound(curSelected + change, 0, menuItems.length - 1)) : FlxMath.wrap(curSelected + change, 0, menuItems.length-1);
+		var event = EventManager.get(MenuChangeEvent).recycle(curSelected, target, change, change != 0);
 		pauseScript.call("onChangeItem", [event]);
 		if (event.cancelled) return;
 
+		var previous = curSelected;
 		curSelected = event.value;
 
 		for (i=>item in grpMenuShit.members)
@@ -235,6 +273,46 @@ class PauseSubState extends MusicBeatSubstate
 			item.targetY = i - curSelected;
 
 			item.alpha = (item.targetY == 0) ? 1 : 0.6;
+
+			if (touchLayout && item.targetY == 0 && curSelected != previous) {
+				FlxTween.cancelTweensOf(item, ["x"]);
+				item.x = TOUCH_ITEM_SELECT_X + funkin.backend.utils.ScreenUtil.safeLeft;
+				FlxTween.tween(item, {x: TOUCH_ITEM_X + funkin.backend.utils.ScreenUtil.safeLeft}, 0.2, {ease: FlxEase.backInOut});
+			}
 		}
+	}
+
+	function playTouchIntro()
+	{
+		funkin.mobile.Haptics.light();
+
+		var circle = new FlxSprite().loadGraphic(Paths.image('mobile/pauseCircle'));
+		circle.scrollFactor.set();
+		circle.antialiasing = true;
+
+		var button = new FlxSprite();
+		button.frames = Paths.getFrames('mobile/pauseButton');
+		button.animation.addByPrefix('confirm', 'pause', 24, false);
+		button.animation.play('confirm');
+		button.scale.set(0.8, 0.8);
+		button.updateHitbox();
+		button.scrollFactor.set();
+		button.antialiasing = true;
+		button.setPosition(FlxG.width - button.width - 35, 35);
+
+		circle.scale.set(0.84, 0.8);
+		circle.updateHitbox();
+		circle.x = button.x + button.width / 2 - circle.width / 2;
+		circle.y = button.y + button.height / 2 - circle.height / 2;
+		circle.scale.set(0.84 * 1.4, 0.8 * 1.4);
+		circle.alpha = 0.4;
+
+		add(circle);
+		add(button);
+
+		FlxTween.tween(circle.scale, {x: 0.84 * 0.8, y: 0.8 * 0.8}, 0.4, {ease: FlxEase.backInOut});
+		FlxTween.tween(circle, {alpha: 0}, 0.6, {ease: FlxEase.quartOut});
+		FlxTween.tween(button, {alpha: 0}, 0.6, {ease: FlxEase.quartOut, startDelay: 0.3});
+		new FlxTimer().start(0.2, (_) -> funkin.mobile.Haptics.light());
 	}
 }

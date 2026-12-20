@@ -175,7 +175,7 @@ class TouchUtil
 
 	public static function overlaps(object:FlxBasic, ?camera:FlxCamera):Bool
 	{
-		if (object == null || !object.exists)
+		if (object == null || !object.exists || ExternalInput.touchDisabled)
 			return false;
 		var pointer = getPointer();
 		if (pointer == null)
@@ -198,7 +198,7 @@ class TouchUtil
 
 	public static function pickRow<T:FlxObject>(objects:Array<T>, ?camera:FlxCamera, padding:Float = 24):Int
 	{
-		if (objects == null)
+		if (objects == null || ExternalInput.touchDisabled)
 			return -1;
 		var pointer = getPointer();
 		if (pointer == null)
@@ -365,6 +365,15 @@ class TouchUtil
 		lastFrame = frame;
 		clearFrame();
 
+		if (ExternalInput.touchDisabled)
+		{
+			tracking = false;
+			pointerID = NO_POINTER;
+			momentumY = 0;
+			pendingY = 0;
+			return;
+		}
+
 		var elapsed = Math.max(FlxG.elapsed, 0.0001);
 		var now = haxe.Timer.stamp();
 
@@ -494,6 +503,8 @@ class TouchUtil
 
 	static function get_pressed():Bool
 	{
+		if (ExternalInput.touchDisabled)
+			return false;
 		#if FLX_TOUCH
 		for (touch in FlxG.touches.list)
 			if (touch.pressed)

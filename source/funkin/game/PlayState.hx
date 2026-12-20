@@ -1704,6 +1704,9 @@ class PlayState extends MusicBeatState
 			}
 		}
 
+		#if mobile
+		if (mobilePauseCircle != null) mobilePauseCircle.visible = !funkin.mobile.ExternalInput.touchDisabled;
+		#end
 		if ((controls.PAUSE || (mobilePauseButton != null && mobilePauseButton.justPressed)) && startedCountdown && canPause)
 			pauseGame();
 

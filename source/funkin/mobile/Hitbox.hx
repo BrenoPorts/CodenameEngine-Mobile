@@ -104,6 +104,15 @@ class Hitbox extends FlxBasic
 		}
 
 		var currentLanes:Map<Int, Int> = new Map();
+		if (ExternalInput.touchDisabled)
+		{
+			touchLanes = currentLanes;
+			blockedTouches.clear();
+			for (i in 0...keyCount)
+				if (lastPressedLanes[i])
+					justReleasedLanes[i] = true;
+			return;
+		}
 		var world = FlxPoint.get();
 		var camera = getArrowCamera();
 

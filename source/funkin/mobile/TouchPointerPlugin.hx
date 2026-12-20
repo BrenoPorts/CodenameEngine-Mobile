@@ -63,9 +63,21 @@ class TouchPointerPlugin extends FlxTypedSpriteGroup<TouchPointer>
 		FlxG.cameras.list.push(pointerCamera);
 	}
 
+	override public function draw():Void
+	{
+		if (ExternalInput.touchDisabled)
+			return;
+		super.draw();
+	}
+
 	override public function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
+		if (ExternalInput.touchDisabled)
+		{
+			removeAll(true);
+			return;
+		}
 
 		#if FLX_TOUCH
 		for (touch in FlxG.touches.list)

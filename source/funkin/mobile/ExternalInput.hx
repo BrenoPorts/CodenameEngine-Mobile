@@ -4,19 +4,47 @@ import flixel.FlxG;
 
 class ExternalInput
 {
+	public static inline var POLL_INTERVAL:Float = 0.5;
+
 	public static var connected(get, never):Bool;
+	public static var touchDisabled(get, never):Bool;
 
 	static var keyboardUsed:Bool = false;
 	static var initialized:Bool = false;
+	static var cached:Bool = false;
+	static var pollTimer:Float = 0;
 
 	public static function init()
 	{
 		if (initialized)
 			return;
 		initialized = true;
-		#if (ios && FLX_KEYBOARD)
-		FlxG.signals.postUpdate.add(() -> if (!keyboardUsed && FlxG.keys.justPressed.ANY) keyboardUsed = true);
+		refresh();
+		FlxG.signals.postUpdate.add(onPostUpdate);
+		#if FLX_GAMEPAD
+		FlxG.gamepads.deviceConnected.add((_) -> refresh());
+		FlxG.gamepads.deviceDisconnected.add((_) -> refresh());
 		#end
+	}
+
+	static function onPostUpdate()
+	{
+		#if (ios && FLX_KEYBOARD)
+		if (!keyboardUsed && FlxG.keys.justPressed.ANY)
+		{
+			keyboardUsed = true;
+			refresh();
+		}
+		#end
+		pollTimer -= FlxG.elapsed;
+		if (pollTimer <= 0)
+			refresh();
+	}
+
+	public static function refresh()
+	{
+		pollTimer = POLL_INTERVAL;
+		cached = hasGamepad() || hasKeyboard();
 	}
 
 	public static function hasGamepad():Bool
@@ -49,5 +77,12 @@ class ExternalInput
 	}
 
 	static function get_connected():Bool
-		return hasGamepad() || hasKeyboard();
+	{
+		if (!initialized)
+			refresh();
+		return cached;
+	}
+
+	static function get_touchDisabled():Bool
+		return #if mobile connected #else false #end;
 }
