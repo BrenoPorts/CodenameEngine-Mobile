@@ -24,6 +24,21 @@ else
 	echo "Patched OpenGLBindings.cpp for OpenGL ES."
 fi
 
+ALMALLOC="$LIME_PATH/project/lib/custom/openal/common/almalloc.cpp"
+if [ -f "$ALMALLOC" ]; then
+	if grep -q "TARGET_OS_IPHONE" "$ALMALLOC"; then
+		echo "almalloc.cpp is already patched."
+	else
+		perl -pi -e 's/^#if defined\(MAC_OS_X_VERSION_MIN_REQUIRED\) && MAC_OS_X_VERSION_MIN_REQUIRED < 101300/#include <TargetConditionals.h>\n#if !TARGET_OS_IPHONE && defined(MAC_OS_X_VERSION_MIN_REQUIRED) && MAC_OS_X_VERSION_MIN_REQUIRED < 101300/' "$ALMALLOC"
+		if grep -q "TARGET_OS_IPHONE" "$ALMALLOC"; then
+			echo "Patched almalloc.cpp to skip the macOS allocator on iOS."
+		else
+			echo "Could not patch almalloc.cpp."
+			exit 1
+		fi
+	fi
+fi
+
 if grep -q "LIME_MOBILE_TEX_LEVEL_PATCH" "$BINDINGS"; then
 	echo "OpenGLBindings.cpp texture level queries are already patched."
 else
