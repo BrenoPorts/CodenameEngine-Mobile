@@ -32,6 +32,9 @@ class TouchUtil
 	public static var firstStepRatio:Float = 0.6;
 	public static var flickSpeed:Float = 900;
 	public static var velocitySmoothing:Float = 0.03;
+	public static var edgeSize:Float = 48;
+	public static var doubleTapTime:Float = 0.35;
+	public static var doubleTapDistance:Float = 60;
 
 	public static var pressed(get, never):Bool;
 	public static var justPressed(get, never):Bool;
@@ -39,6 +42,8 @@ class TouchUtil
 
 	public static var tapped(get, never):Bool;
 	public static var longPressed(get, never):Bool;
+	public static var doubleTapped(get, never):Bool;
+	public static var swipeBack(get, never):Bool;
 	public static var swipeUp(get, never):Bool;
 	public static var swipeDown(get, never):Bool;
 	public static var swipeLeft(get, never):Bool;
@@ -80,6 +85,11 @@ class TouchUtil
 
 	static var _tapped:Bool = false;
 	static var _longPressed:Bool = false;
+	static var _doubleTapped:Bool = false;
+	static var _swipeBack:Bool = false;
+	static var lastTapTime:Float = -1;
+	static var lastTapX:Float = 0;
+	static var lastTapY:Float = 0;
 	static var _justPressed:Bool = false;
 	static var _justReleased:Bool = false;
 	static var _swipeX:Int = 0;
@@ -134,6 +144,8 @@ class TouchUtil
 	{
 		_tapped = false;
 		_longPressed = false;
+		_doubleTapped = false;
+		_swipeBack = false;
 		_justPressed = false;
 		_justReleased = false;
 		_swipeX = 0;
@@ -464,13 +476,28 @@ class TouchUtil
 		if (!moved)
 		{
 			if (!stoppedMomentum && !longPressFired && absX <= tapDistance && absY <= tapDistance && now - startTime <= tapMaxTime)
+			{
 				_tapped = true;
+				if (lastTapTime >= 0 && now - lastTapTime <= doubleTapTime && Math.abs(startX - lastTapX) <= doubleTapDistance && Math.abs(startY - lastTapY) <= doubleTapDistance)
+				{
+					_doubleTapped = true;
+					lastTapTime = -1;
+				}
+				else
+				{
+					lastTapTime = now;
+					lastTapX = startX;
+					lastTapY = startY;
+				}
+			}
 		}
 		else if (axis == 2)
 		{
 			if (!horizontalFired && (absX >= swipeDistance || (absX >= swipeDistance * 0.5 && Math.abs(velocityX) >= flickSpeed)))
 				_swipeX = dx > 0 ? 1 : -1;
 			horizontalFired = true;
+			if (dx > 0 && absX >= swipeDistance * 1.5 && startX <= funkin.backend.utils.ScreenUtil.safeLeft + edgeSize)
+				_swipeBack = true;
 		}
 		else if (axis == 1)
 		{
@@ -539,6 +566,18 @@ class TouchUtil
 	{
 		refresh();
 		return _longPressed;
+	}
+
+	static function get_doubleTapped():Bool
+	{
+		refresh();
+		return _doubleTapped;
+	}
+
+	static function get_swipeBack():Bool
+	{
+		refresh();
+		return _swipeBack;
 	}
 
 	static function get_swipeUp():Bool

@@ -62,7 +62,12 @@ class MainMenuState extends MusicBeatState
 
 		for(bg in [bg, magenta]) {
 			bg.scrollFactor.set(0, 0.18);
-			bg.scale.set(1.15, 1.15);
+			var bgScale = 1.15;
+			#if mobile
+			if (bg.frameWidth > 0 && bg.frameHeight > 0)
+				bgScale = Math.max(bgScale, Math.max(FlxG.width / bg.frameWidth, FlxG.height / bg.frameHeight) * 1.15);
+			#end
+			bg.scale.set(bgScale, bgScale);
 			bg.updateHitbox();
 			bg.screenCenter();
 			bg.antialiasing = true;
@@ -82,6 +87,9 @@ class MainMenuState extends MusicBeatState
 			menuItem.scrollFactor.set();
 			menuItem.antialiasing = true;
 		}
+		#if mobile
+		layoutMobileItems();
+		#end
 
 		#if mobile Logs.trace('[MainMenu] Menu items ready', VERBOSE); #end
 
@@ -175,10 +183,10 @@ class MainMenuState extends MusicBeatState
 
 			if (menuItems != null && !selectedSomethin && !MobileButton.isBlocking() && !TouchUtil.overlaps(versionText)) {
 				if (TouchUtil.justPressed) {
-					var pressed = TouchUtil.pickRow(menuItems.members, null, 10);
+					var pressed = TouchUtil.pickRow(menuItems.members, null, mobileItemSpacing / 2);
 					if (pressed >= 0 && pressed != curSelected) changeItem(pressed - curSelected);
 				}
-				var index = TouchUtil.tappedRow(menuItems.members, null, 10);
+				var index = TouchUtil.tappedRow(menuItems.members, null, mobileItemSpacing / 2);
 				if (index >= 0) {
 					if (curSelected != index) changeItem(index - curSelected);
 					selectItem();
@@ -204,6 +212,27 @@ class MainMenuState extends MusicBeatState
 		}
 		return super.switchTo(nextState);
 	}
+
+	var mobileItemSpacing:Float = 160;
+
+	#if mobile
+	function layoutMobileItems() {
+		if (menuItems == null || menuItems.length == 0) return;
+		var top = funkin.backend.utils.ScreenUtil.safeTop + 20;
+		var bottom = FlxG.height - funkin.backend.utils.ScreenUtil.safeBottom - 20;
+		var count = menuItems.length;
+		var itemHeight:Float = 0;
+		for (item in menuItems.members) if (item != null) itemHeight = Math.max(itemHeight, item.height);
+		mobileItemSpacing = count > 1 ? Math.min(160, (bottom - top - itemHeight) / (count - 1)) : 160;
+		var total = mobileItemSpacing * (count - 1) + itemHeight;
+		var start = top + Math.max(0, (bottom - top - total) / 2);
+		for (i => item in menuItems.members) {
+			if (item == null) continue;
+			item.y = start + mobileItemSpacing * i + (itemHeight - item.height) / 2;
+			item.screenCenter(X);
+		}
+	}
+	#end
 
 	function selectItem() {
 		if (menuItems == null || menuItems.length == 0 || menuItems.members[curSelected] == null) return;

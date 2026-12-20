@@ -293,7 +293,7 @@ class MusicBeatSubstate extends FlxSubState implements IBeatCancellableReceiver
 	public var mobileBackPressed(get, never):Bool;
 
 	function get_mobileBackPressed():Bool
-		return mobileBackButton != null && mobileBackButton.exists && mobileBackButton.justPressed;
+		return mobileBackButton != null && mobileBackButton.exists && (mobileBackButton.justPressed || (mobileBackButton.visible && funkin.mobile.TouchUtil.swipeBack));
 
 	public function createMobileCamera():FlxCamera
 	{
