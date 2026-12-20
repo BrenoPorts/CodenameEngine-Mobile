@@ -1,5 +1,6 @@
 package funkin.game;
 
+import funkin.backend.system.modules.AntiCrashSession;
 import flixel.FlxState;
 import flixel.FlxSubState;
 import flixel.graphics.FlxGraphic;
@@ -1280,6 +1281,7 @@ class PlayState extends MusicBeatState
 	}
 
 	public override function destroy() {
+		AntiCrashSession.mark("playstate destroy");
 		var notNull = stage != null;
 		if (notNull) PlayState.instance.gameAndCharsCall("onStageDestroy", [stage]);
 		scripts.call("destroy");
@@ -2135,6 +2137,7 @@ class PlayState extends MusicBeatState
 	 */
 	public function endSong():Void
 	{
+		AntiCrashSession.mark("song end");
 		if (gameAndCharsEvent("onSongEnd", new CancellableEvent()).cancelled) return;
 		endingSong = true;
 		canPause = false;
@@ -2155,6 +2158,7 @@ class PlayState extends MusicBeatState
 			#end
 		}
 
+		AntiCrashSession.mark("end cutscene");
 		startCutscene("end-", endCutscene, nextSong, false, false);
 	}
 
@@ -2171,6 +2175,7 @@ class PlayState extends MusicBeatState
 	 * Immediately switches to the next song, or goes back to the Story/Freeplay menu.
 	 */
 	public function nextSong() {
+		AntiCrashSession.mark("next song");
 		if (isStoryMode) {
 			campaignScore += songScore;
 			campaignMisses += misses;

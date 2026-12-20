@@ -9,6 +9,7 @@ import haxe.Int64;
 import haxe.io.FPHelper;
 import haxe.io.Path;
 import haxe.xml.Access;
+import funkin.backend.system.modules.AntiCrashSession;
 #if sys
 import sys.io.File;
 #end
@@ -33,6 +34,8 @@ class VideoCutscene extends Cutscene {
 	var text:FunkinText;
 	var loadingBackdrop:FlxBackdrop;
 	private var __loaded:Bool = false;
+	private var __closeRequested:Bool = false;
+	private var __closed:Bool = false;
 
 	var bg:FlxSprite;
 	var subtitle:FunkinText;
@@ -84,7 +87,7 @@ class VideoCutscene extends Cutscene {
 
 		add(video);
 		video.antialiasing = true;
-		video.bitmap.onEndReached.add(close);
+		video.bitmap.onEndReached.add(requestClose);
 		video.bitmap.onFormatSetup.add(function() if (video.bitmap != null && video.bitmap.bitmapData != null) {
 			final width = video.bitmap.bitmapData.width;
 			final height = video.bitmap.bitmapData.height;
@@ -127,7 +130,7 @@ class VideoCutscene extends Cutscene {
 			if (video.load(localPath)) FlxTimer.wait(0.001, function() {
 				mutex.acquire(); onReady(); mutex.release();
 			});
-			else { mutex.acquire(); close(); mutex.release(); }
+			else requestClose();
 		});
 
 		add(bg);
@@ -201,16 +204,46 @@ class VideoCutscene extends Cutscene {
 		trace("VideoCutscene: Ready");
 		FlxTween.cancelTweensOf(loadingBackdrop);
 		FlxTween.tween(loadingBackdrop, {alpha: 0}, 0.7, {ease: FlxEase.sineInOut, onComplete: function(_) {
-			loadingBackdrop.destroy();
-			text.destroy();
+			if (loadingBackdrop != null) {
+				remove(loadingBackdrop, true);
+				loadingBackdrop.destroy();
+				loadingBackdrop = null;
+			}
+			if (text != null) {
+				remove(text, true);
+				text.destroy();
+				text = null;
+			}
 		}});
 
 		pausable = __loaded = true;
 		video.play();
 	}
 
+	public function requestClose() {
+		__closeRequested = true;
+	}
+
+	public override function close() {
+		if (__closed) return;
+		__closed = true;
+		AntiCrashSession.mark("video cutscene closed");
+		try {
+			video.pause();
+		} catch (_:Dynamic) {}
+		super.close();
+	}
+
 	public override function update(elapsed:Float) {
+		if (__closeRequested) {
+			__closeRequested = false;
+			close();
+			return;
+		}
+
 		super.update(elapsed);
+
+		if (video.bitmap == null) return;
 
 		if(loadingBackdrop != null) return;
 
@@ -252,8 +285,13 @@ class VideoCutscene extends Cutscene {
 	}
 
 	public override function destroy() {
-		FlxG.cameras.remove(cutsceneCamera, true);
-		video.destroy();
+		AntiCrashSession.mark("video cutscene destroy");
+		if (members != null) remove(video, true);
+		try {
+			video.destroy();
+		} catch (_:Dynamic) {}
+		if (cutsceneCamera != null && FlxG.cameras.list.contains(cutsceneCamera))
+			FlxG.cameras.remove(cutsceneCamera, true);
 		super.destroy();
 	}
 	#end

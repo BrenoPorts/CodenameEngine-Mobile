@@ -56,6 +56,9 @@ class AntiCrashSession
 			var status = lines.length > 0 ? lines[0].trim() : "";
 			var mod = lines.length > 1 ? lines[1].trim() : "";
 			var state = lines.length > 2 ? lines[2].trim() : "";
+			var step = lines.length > 4 ? lines[4].trim() : "";
+			if (step != "")
+				state = '$state, after "$step"';
 			if (status != "running")
 			{
 				clearStrikes();
@@ -134,6 +137,15 @@ class AntiCrashSession
 		#end
 	}
 
+	static var lastStep:String = "";
+
+	public static function mark(step:String)
+	{
+		lastStep = step;
+		if (foreground)
+			writeSession("running");
+	}
+
 	public static function markHandledCrash()
 		writeSession("handled");
 
@@ -144,7 +156,7 @@ class AntiCrashSession
 		{
 			ensureFolder();
 			var mod = ModsFolder.currentModFolder != null ? ModsFolder.currentModFolder : "";
-			File.saveContent(SESSION_FILE, '$status\n$mod\n$currentStateName\n${Date.now().toString()}');
+			File.saveContent(SESSION_FILE, '$status\n$mod\n$currentStateName\n${Date.now().toString()}\n$lastStep');
 		}
 		catch (_:Dynamic) {}
 		#end
@@ -160,6 +172,7 @@ class AntiCrashSession
 
 	static function onStateSwitch()
 	{
+		lastStep = "";
 		try
 		{
 			currentStateName = AntiCrash.getStateKey(FlxG.state);

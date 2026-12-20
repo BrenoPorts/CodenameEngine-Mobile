@@ -5,6 +5,7 @@ import flixel.input.keyboard.FlxKey;
 import flixel.FlxGame;
 import flixel.FlxG;
 import funkin.backend.system.modules.AntiCrash;
+import funkin.backend.system.modules.AntiCrashSession;
 import funkin.backend.system.modules.CrashHandler;
 import openfl.events.KeyboardEvent;
 import openfl.events.Event;
@@ -14,6 +15,7 @@ class FunkinGame extends FlxGame {
 	var manualPause:Bool = false; //fake autopause
 
 	public override function switchState() {
+		AntiCrashSession.mark("switching state");
 		var attempts = 0;
 		while (true) {
 			try {
