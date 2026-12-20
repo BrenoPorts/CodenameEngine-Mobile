@@ -39,6 +39,21 @@ if [ -f "$ALMALLOC" ]; then
 	fi
 fi
 
+OPENAL_CONFIG="$LIME_PATH/project/lib/custom/openal/include/config.h"
+if [ -f "$OPENAL_CONFIG" ] && grep -q "HAVE_PROC_PIDPATH" "$OPENAL_CONFIG"; then
+	if grep -q "LIME_MOBILE_PROC_PIDPATH_PATCH" "$OPENAL_CONFIG"; then
+		echo "OpenAL config.h is already patched."
+	else
+		perl -0pi -e 's/#if defined\(__APPLE__\)\n#define HAVE_PROC_PIDPATH\n#endif/#if defined(__APPLE__)\n#include <TargetConditionals.h>\n#if !TARGET_OS_IPHONE\n#define HAVE_PROC_PIDPATH\n#endif\n#endif\n#define LIME_MOBILE_PROC_PIDPATH_PATCH/' "$OPENAL_CONFIG"
+		if grep -q "LIME_MOBILE_PROC_PIDPATH_PATCH" "$OPENAL_CONFIG"; then
+			echo "Patched OpenAL config.h to skip proc_pidpath on iOS."
+		else
+			echo "Could not patch OpenAL config.h."
+			exit 1
+		fi
+	fi
+fi
+
 if grep -q "LIME_MOBILE_TEX_LEVEL_PATCH" "$BINDINGS"; then
 	echo "OpenGLBindings.cpp texture level queries are already patched."
 else
