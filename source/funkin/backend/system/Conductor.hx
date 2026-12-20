@@ -369,9 +369,6 @@ final class Conductor
 			reset();
 	}
 	private static var __lastChange:BPMChangeEvent;
-	private static var __updateStep:Bool;
-	private static var __updateBeat:Bool;
-	private static var __updateMeasure:Bool;
 	private static var __receiversToUpdate:Array<IBeatReceiver> = [];
 	private static var __receiversToUpdateI:Int;
 	private static var __receiversOldBeats:haxe.ds.ObjectMap<Dynamic, Array<Int>> = new haxe.ds.ObjectMap();
@@ -432,48 +429,46 @@ final class Conductor
 			}
 		}
 
-		if (__updateStep = (curStep != (curStep = CoolUtil.floorInt(curStepFloat)))) {
+		if (curStep != (curStep = CoolUtil.floorInt(curStepFloat))) {
 			if (curStep > oldStep) for (i in oldStep...curStep) onStepHit.dispatch(i + 1);
 			else onStepHit.dispatch(curStep);
 		}
 
-		if (__updateBeat = (curBeat != (curBeat = CoolUtil.floorInt(curBeatFloat)))) {
+		if (curBeat != (curBeat = CoolUtil.floorInt(curBeatFloat))) {
 			if (curBeat > oldBeat) for (i in oldBeat...curBeat) onBeatHit.dispatch(i + 1);
 			else onBeatHit.dispatch(curBeat);
 		}
 
-		if (__updateMeasure = (curMeasure != (curMeasure = CoolUtil.floorInt(curMeasureFloat)))) {
+		if (curMeasure != (curMeasure = CoolUtil.floorInt(curMeasureFloat))) {
 			if (curMeasure > oldMeasure) for (i in oldMeasure...curMeasure) onMeasureHit.dispatch(i + 1);
 			else onMeasureHit.dispatch(curMeasure);
 		}
 
-		if (__updateStep || __updateBeat || __updateMeasure) {
-			for (i in 0...__receiversToUpdateI) {
-				var st = __receiversToUpdate[i];
+		for (i in 0...__receiversToUpdateI) {
+			var st = __receiversToUpdate[i];
 
-				var lastBeats = __receiversOldBeats.get(st);
-				if (lastBeats == null) __receiversOldBeats.set(st, lastBeats = [oldStep, oldBeat, oldMeasure]);
+			var lastBeats = __receiversOldBeats.get(st);
+			if (lastBeats == null) __receiversOldBeats.set(st, lastBeats = [oldStep, oldBeat, oldMeasure]);
 
-				if (__updateStep) {
-					if (curStep > lastBeats[0]) for (i in lastBeats[0]...curStep) st.stepHit(i + 1);
-					else st.stepHit(curStep);
+			if (lastBeats[0] != curStep) {
+				if (curStep > lastBeats[0]) for (i in lastBeats[0]...curStep) st.stepHit(i + 1);
+				else st.stepHit(curStep);
 
-					lastBeats[0] = curStep;
-				}
+				lastBeats[0] = curStep;
+			}
 
-				if (__updateBeat) {
-					if (curBeat > lastBeats[1]) for (i in lastBeats[1]...curBeat) st.beatHit(i + 1);
-					else st.beatHit(curBeat);
+			if (lastBeats[1] != curBeat) {
+				if (curBeat > lastBeats[1]) for (i in lastBeats[1]...curBeat) st.beatHit(i + 1);
+				else st.beatHit(curBeat);
 
-					lastBeats[1] = curBeat;
-				}
+				lastBeats[1] = curBeat;
+			}
 
-				if (__updateMeasure) {
-					if (curMeasure > lastBeats[2]) for (i in lastBeats[2]...curMeasure) st.measureHit(i + 1);
-					else st.measureHit(curMeasure);
+			if (lastBeats[2] != curMeasure) {
+				if (curMeasure > lastBeats[2]) for (i in lastBeats[2]...curMeasure) st.measureHit(i + 1);
+				else st.measureHit(curMeasure);
 
-					lastBeats[2] = curMeasure;
-				}
+				lastBeats[2] = curMeasure;
 			}
 		}
 	}
