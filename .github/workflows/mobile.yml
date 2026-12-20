@@ -265,11 +265,20 @@ jobs:
           }
           EOF
 
+      - name: Caching asset optimizer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            building/optimizer/target
+          key: optimizer-${{ runner.os }}-${{ hashFiles('building/optimizer/Cargo.toml', 'building/optimizer/src/**') }}
+          restore-keys: optimizer-${{ runner.os }}-
+
       - name: Optimizing assets
         run: |
-          python3 -m pip install --quiet --break-system-packages Pillow
-          python3 -m pip install --quiet --break-system-packages --only-binary :all: pyoxipng || echo "pyoxipng has no prebuilt wheel for this Python, optimizing PNG files with Pillow only"
-          python3 building/optimize.py assets mods --level 2 --strip-sources
+          cargo build --release --manifest-path building/optimizer/Cargo.toml
+          building/optimizer/target/release/cne-optimizer assets mods --level 2 --strip-sources
 
       - name: Building the game
         run: |
@@ -425,11 +434,20 @@ jobs:
             find .hxcpp_cache -type d -name "pch*" -prune -exec rm -rf {} +
           fi
 
+      - name: Caching asset optimizer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            building/optimizer/target
+          key: optimizer-${{ runner.os }}-${{ hashFiles('building/optimizer/Cargo.toml', 'building/optimizer/src/**') }}
+          restore-keys: optimizer-${{ runner.os }}-
+
       - name: Optimizing assets
         run: |
-          python3 -m pip install --quiet --break-system-packages Pillow
-          python3 -m pip install --quiet --break-system-packages --only-binary :all: pyoxipng || echo "pyoxipng has no prebuilt wheel for this Python, optimizing PNG files with Pillow only"
-          python3 building/optimize.py assets mods --level 2 --strip-sources
+          cargo build --release --manifest-path building/optimizer/Cargo.toml
+          building/optimizer/target/release/cne-optimizer assets mods --level 2 --strip-sources
 
       - name: Building the game
         run: |
