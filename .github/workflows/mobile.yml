@@ -269,7 +269,7 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages Pillow
           python3 -m pip install --quiet --break-system-packages --only-binary :all: pyoxipng || echo "pyoxipng has no prebuilt wheel for this Python, optimizing PNG files with Pillow only"
-          python3 building/optimize.py assets mods --level 2
+          python3 building/optimize.py assets mods --level 2 --strip-sources
 
       - name: Building the game
         run: |
@@ -429,7 +429,7 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages Pillow
           python3 -m pip install --quiet --break-system-packages --only-binary :all: pyoxipng || echo "pyoxipng has no prebuilt wheel for this Python, optimizing PNG files with Pillow only"
-          python3 building/optimize.py assets mods --level 2
+          python3 building/optimize.py assets mods --level 2 --strip-sources
 
       - name: Building the game
         run: |

@@ -19,6 +19,7 @@ except ImportError:
 
 SKIP_DIRS = {".git", ".haxelib", "export", "node_modules"}
 JUNK_FILES = {".ds_store", "thumbs.db", "desktop.ini"}
+SOURCE_EXTENSIONS = {".psd", ".psb", ".fla", ".xfl", ".ase", ".aseprite", ".xcf", ".kra", ".sai", ".clip", ".blend", ".flp", ".als", ".mmp", ".bak", ".tmp"}
 
 
 def file_hash(path):
@@ -36,7 +37,18 @@ def format_size(size):
         size /= 1024
 
 
-def pixels_of(image):
+def clean_transparent(image):
+    rgba = image.convert("RGBA")
+    alpha = rgba.getchannel("A")
+    if alpha.getextrema()[0] > 0:
+        return rgba
+    mask = alpha.point(lambda a: 255 if a > 0 else 0)
+    return Image.composite(rgba, Image.new("RGBA", rgba.size, (0, 0, 0, 0)), mask)
+
+
+def pixels_of(image, clean=False):
+    if clean and image.mode in ("RGBA", "LA", "PA") or (clean and image.mode == "P" and "transparency" in image.info):
+        return clean_transparent(image).tobytes()
     return image.convert("RGBA").tobytes()
 
 
@@ -69,39 +81,45 @@ def encode_png(image):
     return buffer.getvalue()
 
 
-def oxipng_pass(data, level):
+def oxipng_pass(data, level, zopfli):
     if oxipng is None:
         return data
     try:
+        if zopfli > 0:
+            return oxipng.optimize_from_memory(data, level=level, strip=oxipng.StripChunks.safe(), deflate=oxipng.Deflaters.zopfli(zopfli))
         return oxipng.optimize_from_memory(data, level=level, strip=oxipng.StripChunks.safe())
     except Exception:
         return data
 
 
-def optimize_png(path, palette, level):
+def optimize_png(path, palette, level, clean, zopfli):
     with open(path, "rb") as file:
         original = file.read()
     with Image.open(io.BytesIO(original)) as source:
         source.load()
-        reference = pixels_of(source)
-        candidates = [source]
-        if source.mode in ("RGBA", "LA") and source.getchannel("A").getextrema() == (255, 255):
-            candidates.append(source.convert("RGB"))
-        if palette and source.mode != "P":
-            paletted = to_palette(source)
+        reference = pixels_of(source, clean)
+        has_alpha = source.mode in ("RGBA", "LA", "PA") or (source.mode == "P" and "transparency" in source.info)
+        base = clean_transparent(source) if clean and has_alpha else source
+        candidates = [base]
+        if base is not source:
+            candidates.append(source)
+        if base.mode in ("RGBA", "LA") and base.getchannel("A").getextrema() == (255, 255):
+            candidates.append(base.convert("RGB"))
+        if palette and base.mode != "P":
+            paletted = to_palette(base)
             if paletted is not None:
                 candidates.append(paletted)
         best = original
         for candidate in candidates:
             try:
-                data = oxipng_pass(encode_png(candidate), level)
+                data = oxipng_pass(encode_png(candidate), level, zopfli)
             except (OSError, ValueError):
                 continue
             if len(data) >= len(best):
                 continue
             with Image.open(io.BytesIO(data)) as check:
                 check.load()
-                if pixels_of(check) != reference:
+                if pixels_of(check, clean) != reference:
                     continue
             best = data
     return original, best
@@ -155,15 +173,15 @@ def optimize_xml(path):
 
 
 def process(task):
-    path, kind, palette, level, dry_run = task
+    path, kind, palette, level, clean, zopfli, dry_run = task
     try:
-        if kind == "junk":
+        if kind in ("junk", "source"):
             size = os.path.getsize(path)
             if not dry_run:
                 os.remove(path)
             return path, kind, size, 0, None
         if kind == "png":
-            original, optimized = optimize_png(path, palette, level)
+            original, optimized = optimize_png(path, palette, level, clean, zopfli)
         elif kind == "json":
             original, optimized = optimize_json(path)
         else:
@@ -195,6 +213,8 @@ def kind_of(path, kinds):
     if "junk" in kinds and os.path.basename(path).lower() in JUNK_FILES:
         return "junk"
     extension = os.path.splitext(path)[1].lower()
+    if "source" in kinds and extension in SOURCE_EXTENSIONS:
+        return "source"
     if extension == ".png" and "png" in kinds:
         return "png"
     if extension == ".json" and "json" in kinds:
@@ -214,6 +234,10 @@ def main():
     parser.add_argument("--level", type=int, default=4, choices=range(0, 7), help="oxipng optimization level (0-6)")
     parser.add_argument("--cache", help="File that remembers already optimized files so later runs skip them")
     parser.add_argument("--duplicates", action="store_true", help="List files with identical contents")
+    parser.add_argument("--keep-hidden-colors", action="store_true", help="Keep the color of fully transparent pixels instead of clearing it")
+    parser.add_argument("--zopfli", type=int, default=0, help="Use Zopfli with this many iterations for PNG files (slow, needs pyoxipng)")
+    parser.add_argument("--max", action="store_true", help="Strongest PNG settings: oxipng level 6 with Zopfli")
+    parser.add_argument("--strip-sources", action="store_true", help="Delete art and music project files the game never loads (.psd, .fla, .aseprite, .flp...)")
     parser.add_argument("--no-palette", action="store_true", help="Do not convert images with 256 colors or less to palette PNGs")
     parser.add_argument("--dry-run", action="store_true", help="Report the savings without writing any file")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Number of parallel workers")
@@ -232,6 +256,11 @@ def main():
         kinds.add("xml")
     if not args.no_junk:
         kinds.add("junk")
+    if args.strip_sources:
+        kinds.add("source")
+    if args.max:
+        args.level = 6
+        args.zopfli = max(args.zopfli, 15)
     if "png" in kinds and oxipng is None:
         print("pyoxipng is not installed, using Pillow only for PNG files (pip install pyoxipng)", file=sys.stderr)
 
@@ -253,16 +282,16 @@ def main():
     skipped = 0
     for path in collect(roots):
         kind = kind_of(path, kinds)
-        if args.duplicates and kind != "junk":
+        if args.duplicates and kind not in ("junk", "source"):
             hashes.setdefault(file_hash(path), []).append(path)
         if kind is None:
             continue
-        if kind != "junk" and cache.get(os.path.abspath(path)) == file_hash(path):
+        if kind not in ("junk", "source") and cache.get(os.path.abspath(path)) == file_hash(path):
             skipped += 1
             continue
-        tasks.append((path, kind, not args.no_palette, args.level, args.dry_run))
+        tasks.append((path, kind, not args.no_palette, args.level, not args.keep_hidden_colors, args.zopfli, args.dry_run))
 
-    totals = {kind: [0, 0, 0] for kind in ("png", "json", "xml", "junk")}
+    totals = {kind: [0, 0, 0] for kind in ("png", "json", "xml", "junk", "source")}
     errors = 0
     with ProcessPoolExecutor(max_workers=max(1, args.jobs)) as executor:
         for path, kind, before, after, error in executor.map(process, tasks, chunksize=8):
@@ -272,7 +301,7 @@ def main():
                 continue
             totals[kind][0] += before
             totals[kind][1] += after
-            if args.cache and not args.dry_run and kind != "junk":
+            if args.cache and not args.dry_run and kind not in ("junk", "source"):
                 cache[os.path.abspath(path)] = file_hash(path)
             if after < before:
                 totals[kind][2] += 1
