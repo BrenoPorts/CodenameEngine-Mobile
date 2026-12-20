@@ -267,7 +267,8 @@ jobs:
 
       - name: Optimizing assets
         run: |
-          python3 -m pip install --quiet --break-system-packages Pillow pyoxipng
+          python3 -m pip install --quiet --break-system-packages Pillow
+          python3 -m pip install --quiet --break-system-packages --only-binary :all: pyoxipng || echo "pyoxipng has no prebuilt wheel for this Python, optimizing PNG files with Pillow only"
           python3 building/optimize.py assets mods --level 2
 
       - name: Building the game
@@ -426,7 +427,8 @@ jobs:
 
       - name: Optimizing assets
         run: |
-          python3 -m pip install --quiet --break-system-packages Pillow pyoxipng
+          python3 -m pip install --quiet --break-system-packages Pillow
+          python3 -m pip install --quiet --break-system-packages --only-binary :all: pyoxipng || echo "pyoxipng has no prebuilt wheel for this Python, optimizing PNG files with Pillow only"
           python3 building/optimize.py assets mods --level 2
 
       - name: Building the game
