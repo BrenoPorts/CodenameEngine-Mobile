@@ -24,6 +24,14 @@ else
 	echo "Patched OpenGLBindings.cpp for OpenGL ES."
 fi
 
+if grep -q "LIME_MOBILE_TEX_LEVEL_PATCH" "$BINDINGS"; then
+	echo "OpenGLBindings.cpp texture level queries are already patched."
+else
+	perl -pi -e 's/^([ \t]*)(glGetTexLevelParameter[fi]v\s*\(.*\);[ \t]*)$/$1#ifdef LIME_OPENGL_GL\n$1$2\n$1#endif/' "$BINDINGS"
+	printf '\n#define LIME_MOBILE_TEX_LEVEL_PATCH\n' >> "$BINDINGS"
+	echo "Patched OpenGLBindings.cpp texture level queries for OpenGL ES."
+fi
+
 if grep -q '<set name="LIME_IMGUI" value="1" if="LIME_SDL" unless="android || ios || tvos" />' "$BUILD_XML"; then
 	echo "Build.xml is already patched."
 else
