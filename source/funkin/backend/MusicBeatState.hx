@@ -382,14 +382,23 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 	}
 
 	public override function destroy() {
+		if (AntiCrash.enabled && members != null) {
+			var count = members.length;
+			while (count-- > 0 && members != null && members.length > 0) {
+				final basic = members.shift();
+				if (basic != null) {
+					try {
+						basic.destroy();
+					} catch (e:Dynamic) {
+						AntiCrash.isolate(e, "destroy", basic, true);
+					}
+				}
+			}
+		}
 		try {
 			super.destroy();
 		} catch (e:Dynamic) {
-			AntiCrash.isolate(e, "destroy", this);
-			if (members != null)
-				for (basic in members)
-					if (basic != null)
-						try basic.destroy() catch (_:Dynamic) {}
+			AntiCrash.isolate(e, "destroy", this, true);
 		}
 		mobileBackButton = null;
 		mobilePauseButton = null;

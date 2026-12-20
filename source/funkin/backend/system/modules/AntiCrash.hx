@@ -134,13 +134,20 @@ class AntiCrash
 		handling = false;
 	}
 
-	public static function isolate(error:Dynamic, context:String, culprit:Dynamic):Void
+	public static function isolate(error:Dynamic, context:String, culprit:Dynamic, silent:Bool = false):Void
 	{
 		var stack = CallStack.exceptionStack(true);
 		var message = describe(error);
+		var name = culprit == null ? "null" : Type.getClassName(Type.getClass(culprit));
+		Script.curScript = null;
+		if (silent)
+		{
+			addHistory('$context ($name) ignored: $message');
+			Logs.trace('[AntiCrash] $context ($name) ignored: $message', WARNING);
+			return;
+		}
 		totalCaught++;
 		lastError = message;
-		var name = culprit == null ? "null" : Type.getClassName(Type.getClass(culprit));
 		var category = classify(message, stack);
 		report(message, stack, '$context ($name)', category);
 		Script.curScript = null;
