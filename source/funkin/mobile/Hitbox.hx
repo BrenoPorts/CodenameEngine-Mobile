@@ -21,6 +21,8 @@ class Hitbox extends FlxBasic
 	public static var ARROWS_HIT_HEIGHT:Float = 8;
 	public static var ARROWS_HIT_TOP:Float = 220;
 	public static var STICKY_SLACK:Float = 30;
+	public static var SWITCH_HYSTERESIS:Float = 0.18;
+	public static var MAX_QUEUED_PRESSES:Int = 2;
 	public static var OPPONENT_MINI_SCALE:Float = 0.4;
 	public static var OPPONENT_X_OFFSET:Float = 30;
 
@@ -33,6 +35,7 @@ class Hitbox extends FlxBasic
 	var justPressedLanes:Array<Bool> = [];
 	var justReleasedLanes:Array<Bool> = [];
 	var lastPressedLanes:Array<Bool> = [];
+	var queuedPresses:Array<Int> = [];
 
 	var touchLanes:Map<Int, Int> = new Map();
 	var blockedTouches:Map<Int, Bool> = new Map();
@@ -78,6 +81,7 @@ class Hitbox extends FlxBasic
 		justPressedLanes = [for (_ in 0...keyCount) false];
 		justReleasedLanes = [for (_ in 0...keyCount) false];
 		lastPressedLanes = [for (_ in 0...keyCount) false];
+		queuedPresses = [for (_ in 0...keyCount) 0];
 	}
 
 	public function ensureKeyCount(count:Int)
@@ -109,8 +113,11 @@ class Hitbox extends FlxBasic
 			touchLanes = currentLanes;
 			blockedTouches.clear();
 			for (i in 0...keyCount)
+			{
+				queuedPresses[i] = 0;
 				if (lastPressedLanes[i])
 					justReleasedLanes[i] = true;
+			}
 			return;
 		}
 		var world = FlxPoint.get();
@@ -146,6 +153,11 @@ class Hitbox extends FlxBasic
 
 		for (i in 0...keyCount)
 		{
+			if (!justPressedLanes[i] && queuedPresses[i] > 0)
+			{
+				queuedPresses[i]--;
+				justPressedLanes[i] = true;
+			}
 			if (justPressedLanes[i])
 				pressedLanes[i] = true;
 			if (lastPressedLanes[i] && !pressedLanes[i])
@@ -175,17 +187,48 @@ class Hitbox extends FlxBasic
 
 		var previous = touchLanes.exists(id) ? touchLanes.get(id) : -1;
 		var lane = -1;
-		if (previous >= 0 && !justPressed && getLaneAt(worldX, worldY, STICKY_SLACK) == previous)
-			lane = previous;
+		if (previous >= 0 && previous < keyCount && !justPressed)
+			lane = resolveHeldLane(previous, worldX, worldY);
 		else
 			lane = getLaneAt(worldX, worldY);
 		if (lane < 0 || lane >= keyCount)
 			return;
 
-		pressedLanes[lane] = true;
-		if (justPressed || (previous != lane && !lastPressedLanes[lane]))
+		var newPress = justPressed || (previous != lane && !lastPressedLanes[lane]);
+		if (newPress && justPressedLanes[lane])
+		{
+			if (justPressed && queuedPresses[lane] < MAX_QUEUED_PRESSES)
+				queuedPresses[lane]++;
+		}
+		else if (newPress)
 			justPressedLanes[lane] = true;
+		pressedLanes[lane] = true;
 		currentLanes.set(id, lane);
+	}
+
+	function resolveHeldLane(previous:Int, worldX:Float, worldY:Float):Int
+	{
+		var lane = getLaneAt(worldX, worldY);
+		if (lane < 0 || lane == previous)
+			return previous;
+		var targets = arrowTargets != null ? arrowTargets() : null;
+		if (targets == null || previous >= targets.length || lane >= targets.length)
+			return lane;
+		var previousTarget = targets[previous];
+		var laneTarget = targets[lane];
+		if (previousTarget == null || laneTarget == null)
+			return lane;
+		var camera = getArrowCamera();
+		var point = FlxPoint.get();
+		previousTarget.getScreenPosition(point, camera);
+		var previousCenter = point.x + previousTarget.width / 2;
+		laneTarget.getScreenPosition(point, camera);
+		var laneCenter = point.x + laneTarget.width / 2;
+		point.put();
+		var previousDistance = Math.abs(worldX - previousCenter);
+		var laneDistance = Math.abs(worldX - laneCenter);
+		var margin = Math.max(STICKY_SLACK, Math.abs(laneCenter - previousCenter) * SWITCH_HYSTERESIS);
+		return laneDistance + margin < previousDistance ? lane : previous;
 	}
 
 	function getArrowCamera():FlxCamera
