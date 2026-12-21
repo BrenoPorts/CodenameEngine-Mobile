@@ -14,12 +14,7 @@ import sys.io.File;
 import funkin.backend.utils.SysZip.SysZipEntry;
 import funkin.backend.utils.SysZip;
 
-class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
-	public var basePath:String;
-	public var modName:String;
-	public var libName:String;
-	public var prefix = 'assets/';
-	
+class ZipFolderLibrary extends ModsFolderLibrary {
 	public var zip:SysZip;
 	public var assets:Map<String, SysZipEntry> = [];
 	public var lowerCaseAssets:Map<String, SysZipEntry> = [];
@@ -28,11 +23,9 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 	public var PRELOAD_VIDEOS:Bool = true;
 
 	public function new(basePath:String, libName:String, ?modName:String, ?preloadVideos:Bool = true) {
-		this.libName = libName;
-
-		this.basePath = basePath;
-		
-		this.modName = (modName == null) ? libName : modName;
+		this.PRELOAD_VIDEOS = preloadVideos;
+		this.isCompressed = true;
+		super(basePath, libName, modName);
 
 		zip = SysZip.openFromFile(basePath);
 		for(entry in zip.entries) {
@@ -42,10 +35,6 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 			lowerCaseAssets[name] = assets[name] = assets[entry.fileName] = entry;
 			nameMap.set(name, entry.fileName);
 		}
-
-		super();
-
-		isCompressed = true;
 		
 		// don't override default value of true if the file exists.
 		// by default `PRELOAD_VIDEOS` is true so you will never need to add this file, but in the case of it being false this is a backup method.
@@ -83,15 +72,14 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		return newPath;
 	}
 
-	function toString():String {
+	override function toString():String {
 		return '(ZipFolderLibrary: $libName/$modName | ${zip.entries.length} entries | Detected Video Extensions: ${_videoExtensions.join(", ")})';
 	}
 
-	public var _parsedAsset:String;
 	inline function guardKey():String
 		return '$basePath:$_parsedAsset';
 
-	public override function getAudioBuffer(id:String):AudioBuffer {
+	override public function getAudioBuffer(id:String):AudioBuffer {
 		__parseAsset(id);
 		#if mobile
 		var key = guardKey();
@@ -107,11 +95,11 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		return AudioBuffer.fromBytes(unzip(assets[_parsedAsset]));
 		#end
 	}
-	public override function getBytes(id:String):Bytes {
+	override public function getBytes(id:String):Bytes {
 		__parseAsset(id);
 		return Bytes.fromBytes(unzip(assets[_parsedAsset]));
 	}
-	public override function getFont(id:String):Font {
+	override public function getFont(id:String):Font {
 		__parseAsset(id);
 		#if mobile
 		var key = guardKey();
@@ -127,7 +115,7 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		return ModsFolder.registerFont(Font.fromBytes(unzip(assets[_parsedAsset])));
 		#end
 	}
-	public override function getImage(id:String):Image {
+	override public function getImage(id:String):Image {
 		__parseAsset(id);
 		#if mobile
 		var key = guardKey();
@@ -148,14 +136,14 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		#end
 	}
 
-	public override function getPath(id:String):String {
+	override public function getPath(id:String):String {
 		if (!__parseAsset(id)) return null;
 		return getAssetPath();
 	}
 
 	public inline function unzip(f:SysZipEntry) return (f == null) ? null : zip.unzipEntry(f);
 
-	public function __parseAsset(asset:String):Bool {
+	override public function __parseAsset(asset:String):Bool {
 		if (!asset.startsWith(prefix)) return false;
 		_parsedAsset = asset.substr(prefix.length);
 		if (ModsFolder.useLibFile) {
@@ -173,12 +161,12 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		return true;
 	}
 
-	public function __isCacheValid(cache:Map<String, Dynamic>, asset:String, isLocal:Bool = false) {
+	override public function __isCacheValid(cache:Map<String, Dynamic>, asset:String, isLocal:Bool = false) {
 		if (cache.exists(isLocal ? '$libName:$asset': asset)) return true;
 		return false;
 	}
 
-	public override function exists(asset:String, type:String):Bool {
+	override public function exists(asset:String, type:String):Bool {
 		if(!__parseAsset(asset)) return false;
 		if (assets[_parsedAsset] == null) return false;
 		#if mobile
@@ -187,56 +175,31 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		return true;
 	}
 
-	private inline function getAssetPath() {
+	override private inline function getAssetPath() {
 		return getVideoRemap('$basePath/$_parsedAsset');
 	}
 
-	// TODO: rewrite this to 1 function, like ModsFolderLibrary
-	public function getFiles(folder:String):Array<String> {
-		if (!folder.endsWith("/")) folder += "/";
-		if (!__parseAsset(folder)) return [];
-
+	override public function __getFiles(folder:String, folders:Bool = false):Array<String> {
+		folder = folder.replace('\\', "/");
+		if (folder.endsWith("/")) folder = folder.substr(0, folder.length - 1);
+		
 		var content:Array<String> = [];
-
-		var checkPath = _parsedAsset.toLowerCase();
-
-		@:privateAccess
-		for(k=>e in lowerCaseAssets) {
-			if (k.toLowerCase().startsWith(checkPath)) {
-				if(nameMap.exists(k))
-					k = nameMap.get(k);
-				var fileName = k.substr(_parsedAsset.length);
-				if (!fileName.contains("/") && fileName.length > 0)
-					content.pushOnce(fileName);
-			}
-		}
-		return content;
-	}
-
-	public function getFolders(folder:String):Array<String> {
-		if (!folder.endsWith("/")) folder += "/";
-		if (!__parseAsset(folder)) return [];
-
-		var content:Array<String> = [];
-
-		var checkPath = _parsedAsset.toLowerCase();
-
-		@:privateAccess
-		for(k=>e in lowerCaseAssets) {
-			if (k.toLowerCase().startsWith(checkPath)) {
-				if(nameMap.exists(k))
-					k = nameMap.get(k);
-				var fileName = k.substr(_parsedAsset.length);
-				var index = fileName.indexOf("/");
-				if (index != -1 && fileName.length > 0) {
-					var s = fileName.substr(0, index);
-					content.pushOnce(s);
+		for(name=>data in lowerCaseAssets) {
+			// consider files in specific folder for now.
+			// "images/folder/file.png" - "images/"
+			if (name.startsWith(folder)) {
+				var path:String = name.substr(name.indexOf("/")+1, name.lastIndexOf("."));
+				var folderIdx:Int = path.indexOf("/");
+				if (!folders && folderIdx < 0) content.push(path);
+				else if (folders && folderIdx > 0) {
+					var _folder:String = path.substr(0, folderIdx);
+					if (!content.contains(_folder)) content.push(_folder);
 				}
 			}
 		}
 		return content;
 	}
 
-	public override function list(type:String):Array<String> { return [for(k=>e in nameMap) '$prefix$e']; }
+	override public function list(type:String):Array<String> { return [for(k=>e in nameMap) '$prefix$e']; }
 }
 #end
