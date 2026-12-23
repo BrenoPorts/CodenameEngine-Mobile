@@ -8,6 +8,7 @@ BUILD_XML="$LIME_PATH/project/Build.xml"
 SDL_SYSTEM="$LIME_PATH/project/src/backend/sdl/SDLSystem.cpp"
 JNI_SOURCE="$LIME_PATH/project/src/system/JNI.cpp"
 APPLE_SYSTEM="$LIME_PATH/project/src/system/System.mm"
+SDL_WINDOW="$LIME_PATH/project/src/backend/sdl/SDLWindow.cpp"
 
 for file in "$BINDINGS" "$BUILD_XML"; do
 	if [ ! -f "$file" ]; then
@@ -110,3 +111,16 @@ if [ -f "$APPLE_SYSTEM" ]; then
 	fi
 fi
 
+if [ -f "$SDL_WINDOW" ] && grep -q "glDisable(GL_FRAMEBUFFER_SRGB);" "$SDL_WINDOW"; then
+	if grep -q "LIME_MOBILE_SRGB_PATCH" "$SDL_WINDOW"; then
+		echo "SDLWindow.cpp is already patched."
+	else
+		perl -0pi -e 's/([ \t]*)glDisable\(GL_FRAMEBUFFER_SRGB\);/#ifdef GL_FRAMEBUFFER_SRGB\n$1glDisable(GL_FRAMEBUFFER_SRGB);\n#endif/g' "$SDL_WINDOW"
+		if ! grep -q "#ifdef GL_FRAMEBUFFER_SRGB" "$SDL_WINDOW"; then
+			echo "Could not guard GL_FRAMEBUFFER_SRGB in SDLWindow.cpp."
+			exit 1
+		fi
+		printf '\n// LIME_MOBILE_SRGB_PATCH\n' >> "$SDL_WINDOW"
+		echo "Guarded GL_FRAMEBUFFER_SRGB in SDLWindow.cpp for OpenGL ES."
+	fi
+fi
