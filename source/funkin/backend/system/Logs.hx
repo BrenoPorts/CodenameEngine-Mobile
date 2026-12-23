@@ -114,7 +114,7 @@ final class Logs {
 		};
 	}
 
-	public static function __showInConsole(text:Array<LogText>) {
+	public static function __showInConsole(text:Array<LogText>) @:privateAccess {
 		#if (sys && !mobile)
 		while(__showing) {
 			Sys.sleep(0.05);
@@ -134,13 +134,11 @@ final class Logs {
 		} catch (_:Dynamic) {}
 		funkin.mobile.MobileLog.write(line);
 		#else
-		@:privateAccess
 		nativeTrace([for(t in text) t.text].join(""));
 		#end
 
 		#if IMGUI_ENABLED
-		@:privateAccess
-		ConsoleUI.instance.addToConsole(text);
+		if (ConsoleUI.instance != null) ConsoleUI.instance.addToConsole(text);
 		#end
 	}
 

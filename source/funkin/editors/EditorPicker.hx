@@ -87,7 +87,7 @@ class EditorPicker extends MusicBeatSubstate {
 		funkin.mobile.DoubleTapConfirm.enable();
 		#end
 
-		FlxG.mouse.getScreenPosition(subCam, oldMousePos);
+		FlxG.mouse.getViewPosition(subCam, oldMousePos);
 	}
 
 	public override function update(elapsed:Float) {
@@ -102,7 +102,7 @@ class EditorPicker extends MusicBeatSubstate {
 		}
 		changeSelection(-FlxG.mouse.wheel + (controls.UP_P ? -1 : 0) + (controls.DOWN_P ? 1 : 0));
 
-		FlxG.mouse.getScreenPosition(subCam, curMousePos);
+		FlxG.mouse.getViewPosition(subCam, curMousePos);
 		if (curMousePos.x != oldMousePos.x || curMousePos.y != oldMousePos.y) {
 			oldMousePos.set(curMousePos.x, curMousePos.y);
 			curSelected = -1;

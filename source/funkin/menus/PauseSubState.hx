@@ -252,10 +252,7 @@ class PauseSubState extends MusicBeatSubstate
 		pauseScript.call("destroy");
 		pauseScript.destroy();
 
-		if(pauseMusic != null) {
-			@:privateAccess
-			FlxG.sound.destroySound(pauseMusic);
-		}
+		if(pauseMusic != null) pauseMusic.destroy();
 		super.destroy();
 	}
 
