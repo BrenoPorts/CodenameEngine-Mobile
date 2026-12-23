@@ -124,3 +124,14 @@ if [ -f "$SDL_WINDOW" ] && grep -q "glDisable(GL_FRAMEBUFFER_SRGB);" "$SDL_WINDO
 		echo "Guarded GL_FRAMEBUFFER_SRGB in SDLWindow.cpp for OpenGL ES."
 	fi
 fi
+
+OPENFL_PATH="${2:-$(haxelib libpath openfl 2>/dev/null || true)}"
+CONTEXT3D="$OPENFL_PATH/src/openfl/display3D/Context3D.hx"
+if [ -n "$OPENFL_PATH" ] && [ -f "$CONTEXT3D" ] && grep -q 'bgraExtension:Dynamic = bgraExtension = ' "$CONTEXT3D"; then
+	perl -pi -e 's/bgraExtension:Dynamic = bgraExtension = /bgraExtension:Dynamic = /' "$CONTEXT3D"
+	if grep -q 'bgraExtension:Dynamic = bgraExtension = ' "$CONTEXT3D"; then
+		echo "Could not fix the BGRA extension lookup in Context3D.hx."
+		exit 1
+	fi
+	echo "Fixed the BGRA extension lookup in OpenFL Context3D.hx for mobile."
+fi
