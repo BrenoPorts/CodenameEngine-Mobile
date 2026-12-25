@@ -51,20 +51,6 @@ class UIState extends MusicBeatState {
 		FlxG.stage.window.onTextEdit.add(onTextEdit);
 	}
 
-	#if mobile
-	public override function createPost() {
-		super.createPost();
-		var className = Type.getClassName(Type.getClass(this));
-		if (className.startsWith("funkin.editors.") && !(this is funkin.options.TreeMenu) && !(this is funkin.editors.ModConfigWarning))
-		{
-			funkin.mobile.input.DoubleTapConfirm.enable();
-			doubleTapEnabled = true;
-		}
-	}
-
-	var doubleTapEnabled:Bool = false;
-	#end
-
 	private function onKeyDown(e:KeyCode, modifier:KeyModifier) {
 		if (currentFocus != null)
 			currentFocus.onKeyDown(e, modifier);
@@ -143,12 +129,6 @@ class UIState extends MusicBeatState {
 	}
 
 	public override function destroy() {
-		#if mobile
-		if (doubleTapEnabled) {
-			doubleTapEnabled = false;
-			funkin.mobile.input.DoubleTapConfirm.disable();
-		}
-		#end
 		if (resolutionAware) {
 			resolutionAware = false;
 

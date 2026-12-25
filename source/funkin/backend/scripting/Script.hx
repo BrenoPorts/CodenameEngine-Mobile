@@ -204,7 +204,7 @@ class Script extends FlxBasic implements IFlxDestroyable
 		redirects[events + "StageXMLEvent"] = events + "stage.StageXMLEvent";
 
 		final mobile = "funkin.mobile.";
-		for (name in ["TouchUtil", "ExternalInput", "MobileControls", "DoubleTapConfirm", "PCInput"])
+		for (name in ["TouchUtil", "ExternalInput", "MobileControls", "PCInput"])
 			redirects[mobile + name] = mobile + "input." + name;
 		for (name in ["Hitbox", "MobileButton", "TouchPointerPlugin"])
 			redirects[mobile + name] = mobile + "ui." + name;
