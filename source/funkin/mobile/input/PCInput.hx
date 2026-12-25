@@ -7,6 +7,7 @@ import funkin.backend.scripting.ModState;
 import funkin.backend.scripting.ModSubState;
 import funkin.backend.scripting.ScriptPack;
 import funkin.editors.ui.UIState;
+import funkin.menus.TitleState;
 import funkin.mobile.ui.KeyButton;
 
 class PCInput
@@ -27,6 +28,7 @@ class PCInput
 	static var held:Array<FlxKey> = [];
 	static var queue:Array<Array<FlxKey>> = [];
 	static var rightHeld:Bool = false;
+	static var buttonHeld:Bool = false;
 	static var joystickActive:Bool = false;
 	static var joystickX:Float = 0;
 	static var joystickY:Float = 0;
@@ -132,9 +134,7 @@ class PCInput
 		if (top is PlayState)
 			readLanes(cast top, desired, repressed);
 		readBack(top, desired);
-		for (button in buttons)
-			if (button.refreshHeld())
-				addKey(desired, button.key);
+		readButtons(desired);
 		if (!info.nativeTouch && info.scriptCount > 0)
 			readGestures(top, desired);
 
@@ -248,6 +248,8 @@ class PCInput
 			addKey(ignored, FlxKey.SPACE);
 
 		var result:Array<FlxKey> = [];
+		if (needsAcceptButton(state))
+			result.push(FlxKey.ENTER);
 		if (info.keys.contains(FlxKey.SPACE) && !ignored.contains(FlxKey.SPACE))
 			result.push(FlxKey.SPACE);
 		if (scripted)
@@ -297,6 +299,29 @@ class PCInput
 		}
 	}
 
+	static function readButtons(desired:Array<FlxKey>)
+	{
+		var wasHeld = buttonHeld;
+		buttonHeld = false;
+		for (button in buttons)
+			if (button.refreshHeld())
+			{
+				buttonHeld = true;
+				addKey(desired, button.key);
+			}
+		#if FLX_MOUSE
+		if (info.click && (buttonHeld || wasHeld))
+			@:privateAccess FlxG.mouse._leftButton.reset();
+		#end
+	}
+
+	static function needsAcceptButton(state:FlxState):Bool
+	{
+		if (!info.enter || (state is PlayState) || (state is TitleState))
+			return false;
+		return !isScripted(state) || info.click;
+	}
+
 	static function readBack(state:FlxState, desired:Array<FlxKey>)
 	{
 		if (info.scriptCount == 0)
@@ -316,10 +341,16 @@ class PCInput
 	static function readGestures(state:FlxState, desired:Array<FlxKey>)
 	{
 		var scripted = isScripted(state);
-		if (!scripted && !(state is PlayState && !(cast state : PlayState).startedCountdown))
-			return;
+		if (!scripted)
+		{
+			if (!info.accept || !(state is PlayState))
+				return;
+			var game:PlayState = cast state;
+			if (game.startedCountdown && game.canPause)
+				return;
+		}
 
-		if (info.accept && !info.click && TouchUtil.tapped)
+		if (!info.click && TouchUtil.tapped)
 			queueTap(getAcceptKeys());
 		if (!scripted)
 			return;
@@ -345,8 +376,6 @@ class PCInput
 			#end
 			return;
 		}
-		if (!info.steps)
-			return;
 		for (_ in 0...Std.int(Math.abs(scroll)))
 			queueTap(scroll > 0 ? Options.SOLO_DOWN : Options.SOLO_UP);
 		if (!TouchUtil.swipeBack)
@@ -390,7 +419,7 @@ class PCInput
 
 	static function getAcceptKeys():Array<FlxKey>
 	{
-		if (!info.enter)
+		if (info.accept && !info.enter)
 			return [FlxKey.SPACE];
 		var keys:Array<FlxKey> = [FlxKey.ENTER];
 		if (Options.SOLO_ACCEPT.length > 0)

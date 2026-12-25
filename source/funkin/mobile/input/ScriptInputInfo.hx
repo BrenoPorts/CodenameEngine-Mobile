@@ -12,8 +12,8 @@ class ScriptInputInfo
 	static final NATIVE_TOUCH:EReg = ~/\b(TouchUtil|MobileButton|MobileControls|PCInput)\b|FlxG\.touches\b/;
 	static final STEPS:EReg = ~/controls\.(LEFT|RIGHT|UP|DOWN)_P\b|\.justPressed\.(LEFT|RIGHT|UP|DOWN|W|A|S|D)\b/;
 	static final HELD:EReg = ~/controls\.(LEFT|RIGHT|UP|DOWN)\b|\.pressed\.(LEFT|RIGHT|UP|DOWN|W|A|S|D)\b/;
-	static final ACCEPT:EReg = ~/controls\.ACCEPT|\bENTER\b|\bSPACE\b|\.(justPressed|pressed)\.ANY\b/;
-	static final ENTER:EReg = ~/controls\.ACCEPT|\bENTER\b|\.(justPressed|pressed)\.ANY\b/;
+	static final ACCEPT:EReg = ~/controls\.(ACCEPT\b|\w+\(\s*["'](ACCEPT|accept)\b)|\bENTER\b|\bSPACE\b|\.(justPressed|pressed)\.ANY\b/;
+	static final ENTER:EReg = ~/controls\.(ACCEPT\b|\w+\(\s*["'](ACCEPT|accept)\b)|\bENTER\b|\.(justPressed|pressed)\.ANY\b/;
 	static final CLICK:EReg = ~/FlxG\.mouse\.(justPressed|justReleased|pressed|released|overlaps)\b|\.overlaps\(\s*FlxG\.mouse|\b(FlxMouseEvent|FlxMouseEventManager|FlxButton)\b/;
 	static final RIGHT_CLICK:EReg = ~/FlxG\.mouse\.(justPressedRight|pressedRight|justReleasedRight)\b/;
 	static final WHEEL:EReg = ~/FlxG\.mouse\.wheel\b/;
