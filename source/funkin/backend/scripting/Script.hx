@@ -139,6 +139,7 @@ class Script extends FlxBasic implements IFlxDestroyable
 			"TouchUtil" => funkin.mobile.TouchUtil,
 			"MobileButton" => funkin.mobile.MobileButton,
 			"MobileControls" => funkin.mobile.MobileControls,
+			"PCInput" => funkin.mobile.PCInput,
 			"Hitbox" => funkin.mobile.Hitbox,
 			"AntiCrash" => funkin.backend.system.modules.AntiCrash,
 			"isMobile" => #if mobile true #else false #end,

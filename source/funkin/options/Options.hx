@@ -41,6 +41,7 @@ class Options
 	public static var antiCrash:Bool = true;
 	public static var hapticsMode:String = "All";
 	public static var hapticsIntensity:Float = 1;
+	public static var pcInput:Bool = true;
 	public static var antialiasing:Bool = true;
 	public static var volume:Float = 1;
 	public static var volumeMusic:Float = 1;

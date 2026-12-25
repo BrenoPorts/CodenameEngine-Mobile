@@ -62,8 +62,11 @@ class TouchUtil
 	public static var y(get, never):Float;
 
 	static var initialized:Bool = false;
-	static var frame:Int = 0;
+	public static var frame(default, null):Int = 0;
 	static var lastFrame:Int = -1;
+
+	static var knownTouches:Array<Int> = [];
+	static var currentTouches:Array<Int> = [];
 
 	static var pointerID:Int = NO_POINTER;
 	static var tracking:Bool = false;
@@ -324,7 +327,7 @@ class TouchUtil
 		if (list.length > 0)
 		{
 			for (touch in list)
-				if (touch.justPressed && !blockedByButton(touch))
+				if ((touch.justPressed || isQuickTap(touch)) && !blockedByButton(touch))
 				{
 					startTracking(touch.touchPointID, touch, now);
 					return;
@@ -368,7 +371,18 @@ class TouchUtil
 	}
 
 	static function onPreUpdate()
+	{
 		frame++;
+		#if FLX_TOUCH
+		knownTouches = currentTouches;
+		currentTouches = [for (touch in FlxG.touches.list) if (touch.pressed) touch.touchPointID];
+		#end
+	}
+
+	#if FLX_TOUCH
+	public static function isQuickTap(touch:FlxTouch):Bool
+		return touch.justReleased && !knownTouches.contains(touch.touchPointID);
+	#end
 
 	static function refresh()
 	{

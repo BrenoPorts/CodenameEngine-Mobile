@@ -184,6 +184,8 @@
 	</group>
 
 	<group name="MobileOptions" prefix="MobileOptions.">
+		<str id="pcInput-name">PC Input for Mods</str>
+		<str id="pcInput-desc">Turns touches into keyboard and mouse input, so mods made for PC respond to touch. Turn it off if a mod reacts twice to a touch.</str>
 		<str id="hapticsMode-name">Haptics</str>
 		<str id="hapticsMode-desc">When the device vibrates. None turns it off, Only Notes vibrates when you hit or miss a note and when you die, All also vibrates in menus.</str>
 		<str id="hapticsIntensity-name">Haptics Intensity</str>

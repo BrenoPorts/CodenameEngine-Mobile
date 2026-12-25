@@ -265,7 +265,7 @@ class EditorVirtualPad extends FlxTypedGroup<FlxSprite>
 	{
 		#if FLX_KEYBOARD
 		for (key in keys)
-			@:privateAccess FlxG.keys.updateKeyStates(key, down);
+			PCInput.setKey(key, down);
 		#end
 	}
 

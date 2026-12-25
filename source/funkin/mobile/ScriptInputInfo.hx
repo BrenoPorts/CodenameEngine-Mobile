@@ -1,0 +1,113 @@
+package funkin.mobile;
+
+import flixel.input.keyboard.FlxKey;
+import funkin.backend.scripting.HScript;
+import funkin.backend.scripting.Script;
+import funkin.backend.scripting.ScriptPack;
+
+class ScriptInputInfo
+{
+	static final BLOCK_COMMENTS:EReg = ~/\/\*[\s\S]*?\*\//g;
+	static final LINE_COMMENTS:EReg = ~/\/\/[^\n]*/g;
+	static final NATIVE_TOUCH:EReg = ~/\b(TouchUtil|MobileButton|MobileControls|PCInput)\b|FlxG\.touches\b/;
+	static final STEPS:EReg = ~/controls\.(LEFT|RIGHT|UP|DOWN)_P\b|\.justPressed\.(LEFT|RIGHT|UP|DOWN|W|A|S|D)\b/;
+	static final HELD:EReg = ~/controls\.(LEFT|RIGHT|UP|DOWN)\b|\.pressed\.(LEFT|RIGHT|UP|DOWN|W|A|S|D)\b/;
+	static final ACCEPT:EReg = ~/controls\.ACCEPT|\bENTER\b|\bSPACE\b|\.(justPressed|pressed)\.ANY\b/;
+	static final ENTER:EReg = ~/controls\.ACCEPT|\bENTER\b|\.(justPressed|pressed)\.ANY\b/;
+	static final CLICK:EReg = ~/FlxG\.mouse\.(justPressed|justReleased|pressed|released|overlaps)\b|\.overlaps\(\s*FlxG\.mouse|\b(FlxMouseEvent|FlxMouseEventManager|FlxButton)\b/;
+	static final RIGHT_CLICK:EReg = ~/FlxG\.mouse\.(justPressedRight|pressedRight|justReleasedRight)\b/;
+	static final WHEEL:EReg = ~/FlxG\.mouse\.wheel\b/;
+	static final KEYS:EReg = ~/(?:keys\.(?:justPressed|pressed|justReleased)|FlxKey)\.([A-Z]+)\b/;
+	static final EXTRA_CONTROLS:EReg = ~/controls\.(CHANGE_MODE|SWITCHMOD|RESET)\b/;
+	static final PAD_KEY:EReg = ~/^([A-Z]|SPACE|SHIFT|TAB)$/;
+
+	public var scriptCount(default, null):Int = 0;
+	public var nativeTouch(default, null):Bool = false;
+	public var steps(default, null):Bool = false;
+	public var heldDirections(default, null):Bool = false;
+	public var accept(default, null):Bool = false;
+	public var enter(default, null):Bool = false;
+	public var click(default, null):Bool = false;
+	public var rightClick(default, null):Bool = false;
+	public var wheel(default, null):Bool = false;
+	public var keys(default, null):Array<FlxKey> = [];
+	public var extraControls(default, null):Array<String> = [];
+
+	public var joystick(get, never):Bool;
+	public var wheelOnly(get, never):Bool;
+
+	inline function get_joystick():Bool
+		return heldDirections && !steps;
+
+	inline function get_wheelOnly():Bool
+		return wheel && !steps && !heldDirections;
+
+	public function new() {}
+
+	public static function count(pack:ScriptPack):Int
+	{
+		if (pack == null || pack.scripts == null)
+			return 0;
+		var total = 0;
+		for (script in pack.scripts)
+			total += script is ScriptPack ? count(cast script) : 1;
+		return total;
+	}
+
+	public function scan(pack:ScriptPack)
+	{
+		if (pack == null || pack.scripts == null)
+			return;
+		for (script in pack.scripts)
+		{
+			if (script is ScriptPack)
+				scan(cast script);
+			else if (script is HScript)
+			{
+				var hscript:HScript = cast script;
+				if (hscript.code != null)
+					scanCode(hscript.code);
+			}
+		}
+	}
+
+	public function scanCode(code:String)
+	{
+		scriptCount++;
+		code = LINE_COMMENTS.replace(BLOCK_COMMENTS.replace(code, ""), "");
+
+		nativeTouch = nativeTouch || NATIVE_TOUCH.match(code);
+		steps = steps || STEPS.match(code);
+		heldDirections = heldDirections || HELD.match(code);
+		accept = accept || ACCEPT.match(code);
+		enter = enter || ENTER.match(code);
+		click = click || CLICK.match(code);
+		rightClick = rightClick || RIGHT_CLICK.match(code);
+		wheel = wheel || WHEEL.match(code);
+
+		for (name in findAll(KEYS, code))
+		{
+			if (!PAD_KEY.match(name) || !FlxKey.fromStringMap.exists(name))
+				continue;
+			var key:FlxKey = FlxKey.fromStringMap.get(name);
+			if (!keys.contains(key))
+				keys.push(key);
+		}
+		for (name in findAll(EXTRA_CONTROLS, code))
+			if (!extraControls.contains(name))
+				extraControls.push(name);
+	}
+
+	static function findAll(regex:EReg, code:String):Array<String>
+	{
+		var found:Array<String> = [];
+		var position = 0;
+		while (position < code.length && regex.matchSub(code, position))
+		{
+			found.push(regex.matched(1));
+			var matched = regex.matchedPos();
+			position = matched.pos + matched.len;
+		}
+		return found;
+	}
+}

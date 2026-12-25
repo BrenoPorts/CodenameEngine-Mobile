@@ -24,22 +24,15 @@ class MobileButton extends FlxSprite
 	var lastCheckedFrame:Int = -1;
 	var lastResult:Bool = false;
 
-	static var frameCounter:Int = 0;
-	static var frameCounterReady:Bool = false;
-
 	public function new(x:Float = 0, y:Float = 0, image:String, animPrefix:String, scale:Float = 1)
 	{
 		super(x, y);
 
-		if (!frameCounterReady)
-		{
-			frameCounterReady = true;
-			FlxG.signals.preUpdate.add(() -> frameCounter++);
-		}
-
 		this.animPrefix = animPrefix;
 		baseScale = scale;
-		if (openfl.utils.Assets.exists(Paths.file('images/$image.xml')))
+		if (image == null)
+			isStatic = true;
+		else if (openfl.utils.Assets.exists(Paths.file('images/$image.xml')))
 		{
 			frames = Paths.getFrames(image);
 			animation.addByIndices('idle', animPrefix, [0], "", 24, false);
@@ -111,7 +104,7 @@ class MobileButton extends FlxSprite
 		#if FLX_TOUCH
 		for (touch in FlxG.touches.list)
 		{
-			if ((justPressedOnly ? touch.justPressed : touch.pressed || touch.justReleased) && touchHits(touch.getWorldPosition(camera, point), camera))
+			if ((justPressedOnly ? touch.justPressed || TouchUtil.isQuickTap(touch) : touch.pressed || touch.justReleased) && touchHits(touch.getWorldPosition(camera, point), camera))
 			{
 				result = true;
 				break;
@@ -179,9 +172,9 @@ class MobileButton extends FlxSprite
 
 	function get_justPressed():Bool
 	{
-		if (lastCheckedFrame != frameCounter)
+		if (lastCheckedFrame != TouchUtil.frame)
 		{
-			lastCheckedFrame = frameCounter;
+			lastCheckedFrame = TouchUtil.frame;
 			lastResult = isTouched(true);
 		}
 		return lastResult;

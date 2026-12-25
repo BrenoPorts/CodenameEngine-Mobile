@@ -41,14 +41,12 @@ class Hitbox extends FlxBasic
 	var blockedTouches:Map<Int, Bool> = new Map();
 
 	var lastFrame:Int = -1;
-	var updateFrame:Int = 0;
 
 	public function new(keyCount:Int = 4)
 	{
 		super();
 		instance = this;
 		setKeyCount(keyCount);
-		FlxG.signals.preUpdate.add(onPreUpdate);
 	}
 
 	public static function isArrowsMode():Bool
@@ -90,14 +88,11 @@ class Hitbox extends FlxBasic
 			setKeyCount(count);
 	}
 
-	function onPreUpdate()
-		updateFrame++;
-
 	function refresh()
 	{
-		if (lastFrame == updateFrame)
+		if (lastFrame == TouchUtil.frame)
 			return;
-		lastFrame = updateFrame;
+		lastFrame = TouchUtil.frame;
 
 		for (i in 0...keyCount)
 		{
@@ -305,7 +300,6 @@ class Hitbox extends FlxBasic
 	{
 		arrowTargets = null;
 		arrowCamera = null;
-		FlxG.signals.preUpdate.remove(onPreUpdate);
 		if (instance == this)
 			instance = null;
 		super.destroy();
