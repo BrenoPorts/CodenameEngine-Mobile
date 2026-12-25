@@ -3,7 +3,7 @@ package funkin.backend.utils;
 import haxe.io.Bytes;
 import haxe.io.Path;
 #if android
-import androidmanager.content.Context;
+import funkin.mobile.system.AndroidStorage;
 #end
 #if sys
 import sys.FileSystem;
@@ -18,14 +18,18 @@ class StorageUtil
 	public static final LOGS_FOLDER:String = "logs";
 
 	public static final STORAGE_DATA:String = "Data";
+	public static final STORAGE_INTERNAL:String = "Internal";
 
 	public static final USER_FOLDERS:Array<String> = [MODS_FOLDER, ADDONS_FOLDER];
 
 	static final STORAGE_PATH_FILE:String = "storage_path.txt";
 	static final REEXTRACT_FILE:String = "reextract.txt";
 	public static final CRASH_FOLDER:String = "crash";
+	public static final TEMP_EXTENSION:String = ".tmp";
 	static final WRITE_TEST_FILE:String = ".write_test";
-	static final COPY_BUFFER_SIZE:Int = 65536;
+	static final NO_MEDIA_FILE:String = ".nomedia";
+	static final COPY_BUFFER_SIZE:Int = 262144;
+	static final SPACE_MARGIN:Float = 32 * 1024 * 1024;
 
 	public static var storageDirectory(get, never):String;
 	public static var activeStorageType(default, null):String = STORAGE_DATA;
@@ -43,7 +47,6 @@ class StorageUtil
 	static function findStorageDirectory():String
 	{
 		#if android
-		activeStorageType = STORAGE_DATA;
 		return getDataDirectory();
 		#elseif (ios || switch)
 		return Path.addTrailingSlash(openfl.filesystem.File.applicationStorageDirectory.nativePath);
@@ -58,8 +61,18 @@ class StorageUtil
 	public static function getDataDirectory():String
 	{
 		var path = AndroidStorage.isMounted() ? AndroidStorage.getPath(EXTERNAL) : null;
-		if (path == null || path.length == 0 || !isWritable(Path.addTrailingSlash(path)))
-			path = AndroidStorage.getPath(INTERNAL);
+		if (path != null && path.length > 0 && isWritable(Path.addTrailingSlash(path)))
+		{
+			activeStorageType = STORAGE_DATA;
+			return Path.addTrailingSlash(path);
+		}
+		return getInternalDirectory();
+	}
+
+	static function getInternalDirectory():String
+	{
+		activeStorageType = STORAGE_INTERNAL;
+		var path = AndroidStorage.getPath(INTERNAL);
 		if (path == null || path.length == 0)
 			path = lime.system.System.applicationStorageDirectory;
 		return Path.addTrailingSlash(path);
@@ -88,8 +101,7 @@ class StorageUtil
 		#if sys
 		try
 		{
-			createDirectory(getSettingsDirectory());
-			File.saveContent(getSettingsDirectory() + file, value);
+			saveBytes(getSettingsDirectory() + file, Bytes.ofString(value));
 		}
 		catch (e:Dynamic) {}
 		#end
@@ -112,32 +124,32 @@ class StorageUtil
 		#end
 	}
 
-	public static function hasExistingInstall(?path:String):Bool
-	{
-		if (path == null)
-			path = storageDirectory;
-		if (path == null)
-			return false;
-		path = Path.addTrailingSlash(path);
-		return funkin.mobile.system.CopyState.hasExtractedMods(path) || funkin.mobile.system.CopyState.hasLegacyAssets(path);
-	}
-
-	public static function reload()
-	{
-		_storageDirectory = null;
-		init();
-	}
-
 	public static function init()
 	{
 		#if (sys && (mobile || switch))
 		var path = storageDirectory;
 		createDirectory(path);
-		Sys.setCwd(path);
+		try
+		{
+			Sys.setCwd(path);
+		}
+		catch (e:Dynamic)
+		{
+			lastError = Std.string(e);
+			#if android
+			path = _storageDirectory = getInternalDirectory();
+			createDirectory(path);
+			Sys.setCwd(path);
+			#end
+		}
 		for (folder in USER_FOLDERS)
 			createDirectory(path + folder);
 		createDirectory(path + LOGS_FOLDER);
 		createDirectory(path + CRASH_FOLDER);
+		#if android
+		if (activeStorageType == STORAGE_DATA && !FileSystem.exists(path + NO_MEDIA_FILE))
+			AndroidStorage.createNoMedia(path);
+		#end
 		#end
 	}
 
@@ -186,6 +198,8 @@ class StorageUtil
 	public static function deleteDirectory(path:String):Bool
 	{
 		#if sys
+		if (path == null || normalize(path).length == 0 || normalize(path) == normalize(storageDirectory))
+			return false;
 		try
 		{
 			if (!FileSystem.exists(path))
@@ -208,24 +222,6 @@ class StorageUtil
 		return false;
 	}
 
-	public static function countFolders(path:String):Int
-	{
-		#if sys
-		try
-		{
-			if (!FileSystem.exists(path))
-				return 0;
-			var count = 0;
-			for (entry in FileSystem.readDirectory(path))
-				if (FileSystem.isDirectory(Path.addTrailingSlash(path) + entry))
-					count++;
-			return count;
-		}
-		catch (e:Dynamic) {}
-		#end
-		return 0;
-	}
-
 	public static function formatSize(bytes:Float):String
 	{
 		if (bytes < 0)
@@ -238,20 +234,6 @@ class StorageUtil
 			unit++;
 		}
 		return (Math.round(bytes * 10) / 10) + " " + units[unit];
-	}
-
-	public static function getStorageInfo():String
-	{
-		var lines = [
-			'Storage: ${activeStorageType}',
-			'Path: ${storageDirectory}',
-			'Free space: ${formatSize(getFreeSpace())}',
-			'Mods: ${countFolders(getModsPath())}',
-			'Addons: ${countFolders(getAddonsPath())}',
-			'Mods extracted: ${funkin.mobile.system.CopyState.hasExtractedMods() ? "yes" : "no"}',
-			'Assets: read from the app'
-		];
-		return lines.join("\n");
 	}
 
 	public static function getPreviousDirectory():String
@@ -274,7 +256,19 @@ class StorageUtil
 	}
 
 	public static function saveCurrentDirectory()
+	{
+		#if sys
+		var saved = readSetting(STORAGE_PATH_FILE);
+		if (saved != null && saved.length > 0)
+		{
+			if (saved == storageDirectory)
+				return;
+			if (activeStorageType == STORAGE_INTERNAL && !FileSystem.exists(saved))
+				return;
+		}
+		#end
 		writeSetting(STORAGE_PATH_FILE, storageDirectory);
+	}
 
 	public static function getMigrationFiles():Array<String>
 	{
@@ -373,85 +367,85 @@ class StorageUtil
 		#if sys
 		if (bytes == null)
 			return false;
-		var temp = target + ".tmp";
+		var temp = target + TEMP_EXTENSION;
 		try
 		{
 			createDirectory(Path.directory(target));
 			File.saveBytes(temp, bytes);
-			if (FileSystem.exists(target))
-				FileSystem.deleteFile(target);
-			FileSystem.rename(temp, target);
-			return FileSystem.exists(target);
+			return replaceFile(temp, target, bytes.length);
 		}
 		catch (e:Dynamic)
 		{
 			lastError = Std.string(e);
 			deleteQuietly(temp);
-			return false;
 		}
-		#else
-		return false;
 		#end
+		return false;
 	}
 
 	public static function copyFile(source:String, target:String):Bool
 	{
 		#if sys
-		var temp = target + ".tmp";
+		var temp = target + TEMP_EXTENSION;
 		var input:sys.io.FileInput = null;
 		var output:sys.io.FileOutput = null;
+		var copied = false;
 		try
 		{
 			createDirectory(Path.directory(target));
 			input = File.read(source, true);
 			output = File.write(temp, true);
-			var buffer = Bytes.alloc(COPY_BUFFER_SIZE);
-			while (true)
-			{
-				var read = 0;
-				try
-				{
-					read = input.readBytes(buffer, 0, COPY_BUFFER_SIZE);
-				}
-				catch (e:haxe.io.Eof)
-				{
-					read = 0;
-				}
-				if (read <= 0)
-					break;
-				output.writeBytes(buffer, 0, read);
-			}
-			input.close();
-			input = null;
-			output.close();
-			output = null;
-			if (FileSystem.exists(target))
-				FileSystem.deleteFile(target);
-			FileSystem.rename(temp, target);
-			return FileSystem.exists(target);
+			output.writeInput(input, COPY_BUFFER_SIZE);
+			copied = true;
 		}
 		catch (e:Dynamic)
 		{
 			lastError = Std.string(e);
-			try
-			{
-				if (input != null)
-					input.close();
-			}
-			catch (_:Dynamic) {}
-			try
-			{
-				if (output != null)
-					output.close();
-			}
-			catch (_:Dynamic) {}
-			deleteQuietly(temp);
-			return false;
 		}
-		#else
-		return false;
+		try
+		{
+			if (input != null)
+				input.close();
+		}
+		catch (_:Dynamic) {}
+		try
+		{
+			if (output != null)
+				output.close();
+		}
+		catch (e:Dynamic)
+		{
+			copied = false;
+			lastError = Std.string(e);
+		}
+		try
+		{
+			if (copied)
+				return replaceFile(temp, target, FileSystem.stat(source).size);
+		}
+		catch (e:Dynamic)
+		{
+			lastError = Std.string(e);
+		}
+		deleteQuietly(temp);
 		#end
+		return false;
 	}
+
+	#if sys
+	static function replaceFile(temp:String, target:String, expectedSize:Int):Bool
+	{
+		var size = FileSystem.stat(temp).size;
+		if (size != expectedSize)
+			throw 'Incomplete file $target ($size of $expectedSize bytes)';
+		#if windows
+		if (FileSystem.exists(target))
+			FileSystem.deleteFile(target);
+		#end
+		FileSystem.rename(temp, target);
+		return true;
+	}
+	#end
 
 	public static function copyAsset(id:String, target:String):Bool
 	{
@@ -484,6 +478,22 @@ class StorageUtil
 		#end
 	}
 
+	public static function hasSpaceFor(bytes:Float):Bool
+	{
+		var free = getFreeSpace();
+		return free < 0 || free >= bytes + SPACE_MARGIN;
+	}
+
+	public static function getMigrationSize():Float
+	{
+		var previous = getPreviousDirectory();
+		var total:Float = 0;
+		if (previous != null)
+			for (folder in USER_FOLDERS)
+				total += getDirectorySize(previous + folder);
+		return total;
+	}
+
 	public static function deleteQuietly(path:String)
 	{
 		#if sys
@@ -499,112 +509,10 @@ class StorageUtil
 	public static function cleanTempFiles(root:String, relative:String)
 	{
 		for (file in listFiles(root, relative))
-			if (file.endsWith(".tmp"))
+			if (file.endsWith(TEMP_EXTENSION))
 				deleteQuietly(Path.addTrailingSlash(root) + file);
 	}
 
 	static function normalize(path:String):String
 		return Path.removeTrailingSlashes(Path.normalize(path)).toLowerCase();
 }
-
-#if android
-class AndroidStorage
-{
-	public static function getPath(location:androidmanager.content.Storage.StorageLocation, ?subfolder:String):String
-	{
-		try
-		{
-			return androidmanager.content.Storage.getPath(location, subfolder);
-		}
-		catch (e:Dynamic)
-		{
-			return null;
-		}
-	}
-
-	public static function isMounted():Bool
-	{
-		try
-		{
-			return androidmanager.content.Storage.available && androidmanager.content.Storage.writable;
-		}
-		catch (e:Dynamic)
-		{
-			return true;
-		}
-	}
-
-	public static function openUri(uri:String, mimeType:String):Bool
-	{
-		try
-		{
-			return androidmanager.content.FileManager.openUri(uri, mimeType);
-		}
-		catch (e:Dynamic)
-		{
-			return false;
-		}
-	}
-
-	public static function isWritable(path:String):Bool
-	{
-		try
-		{
-			return androidmanager.content.Storage.isWritable(path);
-		}
-		catch (e:Dynamic)
-		{
-			return false;
-		}
-	}
-
-	public static function createNoMedia(path:String):Bool
-	{
-		try
-		{
-			return androidmanager.content.Storage.createNoMedia(path);
-		}
-		catch (e:Dynamic)
-		{
-			return false;
-		}
-	}
-
-	public static function getSize(path:String):Float
-	{
-		try
-		{
-			return androidmanager.content.Storage.getSize(path);
-		}
-		catch (e:Dynamic)
-		{
-			return -1;
-		}
-	}
-
-	public static function copyAsset(assetPath:String, targetPath:String):Bool
-	{
-		try
-		{
-			return androidmanager.content.Assets.copy(assetPath, targetPath);
-		}
-		catch (e:Dynamic)
-		{
-			return false;
-		}
-	}
-
-	public static function getFreeSpace(path:String):Float
-	{
-		try
-		{
-			var space = androidmanager.content.Storage.getSpace(path);
-			return space == null ? -1 : space.available;
-		}
-		catch (e:Dynamic)
-		{
-			return -1;
-		}
-	}
-}
-#end

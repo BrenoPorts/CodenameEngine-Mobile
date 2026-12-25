@@ -43,6 +43,7 @@ class CopyState extends FlxState
 	var attempt:Int = 0;
 	var overwrite:Bool = false;
 	var migrationSource:String = null;
+	var outOfSpace:Bool = false;
 
 	var cleanupFiles:Array<String> = [];
 	var cleanupIndex:Int = 0;
@@ -200,9 +201,14 @@ class CopyState extends FlxState
 				jobs.push({kind: BUNDLED, source: id, target: root + id});
 
 		migrationSource = StorageUtil.getPreviousDirectory();
-		if (migrationSource != null)
+		if (migrationSource != null && !StorageUtil.hasSpaceFor(StorageUtil.getMigrationSize()))
+		{
+			outOfSpace = true;
+			Logs.trace('[CopyState] Not enough space to move mods, ${StorageUtil.formatSize(StorageUtil.getFreeSpace())} free', WARNING);
+		}
+		else if (migrationSource != null)
 			for (file in StorageUtil.getMigrationFiles())
-				if (!file.endsWith(".tmp") && missing(file))
+				if (!file.endsWith(StorageUtil.TEMP_EXTENSION) && missing(file))
 					jobs.push({kind: MIGRATE, source: migrationSource + file, target: root + file});
 		#end
 
@@ -418,16 +424,28 @@ class CopyState extends FlxState
 		for (job in failedJobs)
 			funkin.mobile.system.MobileLog.write('[CopyState] Failed to copy ${job.source} -> ${job.target}' + (StorageUtil.lastError != null ? ' (${StorageUtil.lastError})' : ''));
 
-		writeVersion();
-		StorageUtil.clearReextract();
-		StorageUtil.saveCurrentDirectory();
+		var bundledFailed = false;
+		var migrationFailed = outOfSpace;
+		for (job in failedJobs)
+			switch (job.kind)
+			{
+				case BUNDLED: bundledFailed = true;
+				case MIGRATE: migrationFailed = true;
+			}
+		if (!bundledFailed)
+		{
+			writeVersion();
+			StorageUtil.clearReextract();
+		}
+		if (!migrationFailed)
+			StorageUtil.saveCurrentDirectory();
 		#end
 
 		_bundledFiles = null;
 
-		if (failedJobs.length > 0)
+		if (failedJobs.length > 0 || outOfSpace)
 		{
-			statusText.text = '${failedJobs.length} files could not be copied.\nCheck logs/latest.log for details.';
+			statusText.text = outOfSpace ? 'Not enough space to move your mods.\nFree up some space and open the game again.' : '${failedJobs.length} files could not be copied, the game will try again next time.\nCheck logs/latest.log for details.';
 			statusText.color = FlxColor.YELLOW;
 			progressText.text = "";
 			new flixel.util.FlxTimer().start(3, (_) -> FlxG.switchState(new MainState()));

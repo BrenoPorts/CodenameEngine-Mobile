@@ -52,14 +52,11 @@ class UIState extends MusicBeatState {
 	}
 
 	#if mobile
-	public var editorPad:funkin.mobile.ui.EditorVirtualPad;
-
 	public override function createPost() {
 		super.createPost();
 		var className = Type.getClassName(Type.getClass(this));
 		if (className.startsWith("funkin.editors.") && !(this is funkin.options.TreeMenu) && !(this is funkin.editors.ModConfigWarning))
 		{
-			add(editorPad = new funkin.mobile.ui.EditorVirtualPad());
 			funkin.mobile.input.DoubleTapConfirm.enable();
 			doubleTapEnabled = true;
 		}

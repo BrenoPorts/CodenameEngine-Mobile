@@ -2,7 +2,6 @@ package funkin.mobile.input;
 
 import flixel.FlxG;
 import flixel.input.FlxInput.FlxInputState;
-import funkin.mobile.ui.EditorVirtualPad;
 
 class DoubleTapConfirm
 {
@@ -65,9 +64,6 @@ class DoubleTapConfirm
 		var mouse = FlxG.mouse;
 		var x = mouse.gameX;
 		var y = mouse.gameY;
-
-		if (x < -50000 || (EditorVirtualPad.instance != null && EditorVirtualPad.instance.isOverButton(x, y)))
-			return;
 
 		if (mouse.justPressed)
 		{

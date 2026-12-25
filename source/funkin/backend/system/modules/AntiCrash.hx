@@ -609,6 +609,9 @@ class AntiCrash
 		add("Song", () -> funkin.game.PlayState.SONG != null && funkin.game.PlayState.instance != null ? funkin.game.PlayState.SONG.meta.name : "none");
 		add("Memory", () -> flixel.util.FlxStringUtil.formatBytes(openfl.system.System.totalMemory));
 		add("Storage", () -> funkin.backend.utils.StorageUtil.storageDirectory);
+		#if android
+		add("Free space", () -> funkin.backend.utils.StorageUtil.formatSize(funkin.backend.utils.StorageUtil.getFreeSpace()));
+		#end
 		add("Caught", () -> '$totalCaught (recovered $totalRecovered)');
 		return lines.join("\n");
 	}
