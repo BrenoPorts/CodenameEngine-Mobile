@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.input;
 
 import flixel.FlxG;
 import flixel.FlxState;
@@ -7,12 +7,14 @@ import funkin.backend.scripting.ModState;
 import funkin.backend.scripting.ModSubState;
 import funkin.backend.scripting.ScriptPack;
 import funkin.editors.ui.UIState;
+import funkin.mobile.ui.KeyButton;
 
 class PCInput
 {
 	public static inline var MAX_KEY_BUTTONS:Int = 4;
 	public static inline var MAX_QUEUED_TAPS:Int = 6;
 	public static inline var JOYSTICK_DEADZONE:Float = 40;
+	public static inline var JOYSTICK_RADIUS:Float = 90;
 	public static inline var JOYSTICK_AXIS_RATIO:Float = 0.4;
 	public static inline var BUTTON_TOP:Float = 190;
 	public static inline var BUTTON_MARGIN:Float = 24;
@@ -25,6 +27,9 @@ class PCInput
 	static var held:Array<FlxKey> = [];
 	static var queue:Array<Array<FlxKey>> = [];
 	static var rightHeld:Bool = false;
+	static var joystickActive:Bool = false;
+	static var joystickX:Float = 0;
+	static var joystickY:Float = 0;
 
 	static var owner:FlxState = null;
 	static var info:ScriptInputInfo = null;
@@ -71,6 +76,7 @@ class PCInput
 			setKey(key, false);
 		held = [];
 		queue = [];
+		joystickActive = false;
 		setRightButton(false);
 	}
 
@@ -321,6 +327,8 @@ class PCInput
 		{
 			if (TouchUtil.dragging)
 				readJoystick(desired);
+			else
+				joystickActive = false;
 			return;
 		}
 
@@ -348,14 +356,30 @@ class PCInput
 
 	static function readJoystick(desired:Array<FlxKey>)
 	{
-		var dx = TouchUtil.dragX;
-		var dy = TouchUtil.dragY;
+		if (!joystickActive || TouchUtil.justPressed)
+		{
+			joystickActive = true;
+			joystickX = TouchUtil.x - TouchUtil.dragX;
+			joystickY = TouchUtil.y - TouchUtil.dragY;
+		}
+		var dx = TouchUtil.x - joystickX;
+		var dy = TouchUtil.y - joystickY;
+		var radius = JOYSTICK_RADIUS * TouchUtil.distanceScale;
+		var deadzone = JOYSTICK_DEADZONE * TouchUtil.distanceScale;
+		var length = Math.sqrt(dx * dx + dy * dy);
+		if (length > radius)
+		{
+			joystickX += dx * (1 - radius / length);
+			joystickY += dy * (1 - radius / length);
+			dx *= radius / length;
+			dy *= radius / length;
+		}
 		var absX = Math.abs(dx);
 		var absY = Math.abs(dy);
-		if (absX >= JOYSTICK_DEADZONE && absX >= absY * JOYSTICK_AXIS_RATIO)
+		if (absX >= deadzone && absX >= absY * JOYSTICK_AXIS_RATIO)
 			for (key in (dx > 0 ? Options.SOLO_RIGHT : Options.SOLO_LEFT))
 				addKey(desired, key);
-		if (absY >= JOYSTICK_DEADZONE && absY >= absX * JOYSTICK_AXIS_RATIO)
+		if (absY >= deadzone && absY >= absX * JOYSTICK_AXIS_RATIO)
 			for (key in (dy > 0 ? Options.SOLO_DOWN : Options.SOLO_UP))
 				addKey(desired, key);
 	}

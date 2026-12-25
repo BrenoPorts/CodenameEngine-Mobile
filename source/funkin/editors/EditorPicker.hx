@@ -84,7 +84,7 @@ class EditorPicker extends MusicBeatSubstate {
 		sprites[0].selected = true;
 		#if mobile
 		addBackButton();
-		funkin.mobile.DoubleTapConfirm.enable();
+		funkin.mobile.input.DoubleTapConfirm.enable();
 		#end
 
 		FlxG.mouse.getViewPosition(subCam, oldMousePos);
@@ -109,7 +109,7 @@ class EditorPicker extends MusicBeatSubstate {
 			changeSelection(Std.int(curMousePos.y / optionHeight)+1);
 		}
 
-		if (controls.ACCEPT || (FlxG.mouse.justReleased #if mobile && !funkin.mobile.MobileButton.isBlocking() #end)) {
+		if (controls.ACCEPT || (FlxG.mouse.justReleased #if mobile && !funkin.mobile.ui.MobileButton.isBlocking() #end)) {
 			if(options[curSelected].onClick != null)
 				options[curSelected].onClick();
 			else if (options[curSelected].state != null) {
@@ -140,7 +140,7 @@ class EditorPicker extends MusicBeatSubstate {
 
 	override function destroy() {
 		#if mobile
-		funkin.mobile.DoubleTapConfirm.disable();
+		funkin.mobile.input.DoubleTapConfirm.disable();
 		#end
 		super.destroy();
 

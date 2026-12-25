@@ -4,7 +4,7 @@ import flixel.group.FlxSpriteGroup;
 import flixel.util.FlxSignal;
 import funkin.backend.system.Controls;
 import funkin.backend.TurboControls;
-import funkin.mobile.TouchUtil;
+import funkin.mobile.input.TouchUtil;
 import funkin.options.TreeMenu.ITreeOption;
 import funkin.options.TreeMenu.ITreeFloatOption;
 import funkin.options.type.OptionType;

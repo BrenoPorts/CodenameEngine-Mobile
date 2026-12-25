@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.system;
 
 import flixel.FlxG;
 import funkin.backend.utils.MemoryUtil;

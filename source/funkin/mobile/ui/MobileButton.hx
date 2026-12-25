@@ -1,10 +1,12 @@
-package funkin.mobile;
+package funkin.mobile.ui;
 
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.math.FlxPoint;
 import funkin.backend.assets.Paths;
+import funkin.mobile.input.ExternalInput;
+import funkin.mobile.input.TouchUtil;
 
 class MobileButton extends FlxSprite
 {
@@ -113,7 +115,7 @@ class MobileButton extends FlxSprite
 		#end
 
 		#if FLX_MOUSE
-		if (!result && (justPressedOnly ? FlxG.mouse.justPressed : FlxG.mouse.pressed || FlxG.mouse.justReleased))
+		if (!result #if FLX_TOUCH && FlxG.touches.list.length == 0 #end && (justPressedOnly ? FlxG.mouse.justPressed : FlxG.mouse.pressed || FlxG.mouse.justReleased))
 			result = touchHits(FlxG.mouse.getWorldPosition(camera, point), camera);
 		#end
 

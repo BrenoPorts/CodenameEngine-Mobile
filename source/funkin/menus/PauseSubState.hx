@@ -14,7 +14,7 @@ import funkin.backend.system.Conductor;
 import funkin.backend.utils.FunkinParentDisabler;
 import funkin.backend.utils.FunkinParentDisabler.ParentDisableable;
 import funkin.editors.charter.Charter;
-import funkin.mobile.TouchUtil;
+import funkin.mobile.input.TouchUtil;
 import funkin.menus.StoryMenuState;
 import funkin.options.OptionsMenu;
 import funkin.options.keybinds.KeybindsOptions;
@@ -92,7 +92,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		if (__cancelDefault = event.cancelled) return;
 
-		touchLayout = #if mobile !funkin.mobile.ExternalInput.touchDisabled #else false #end;
+		touchLayout = #if mobile !funkin.mobile.input.ExternalInput.touchDisabled #else false #end;
 
 		var bg:FlxSprite = new FlxSprite().makeSolid(FlxG.width + 100, FlxG.height + 100, FlxColor.BLACK);
 		bg.updateHitbox();
@@ -189,14 +189,14 @@ class PauseSubState extends MusicBeatSubstate
 				var pressed = TouchUtil.pickRow(grpMenuShit.members, camera, 30);
 				if (pressed >= 0 && pressed != curSelected) {
 					changeSelection(pressed - curSelected);
-					funkin.mobile.Haptics.light();
+					funkin.mobile.system.Haptics.light();
 				}
 			}
 			var index = TouchUtil.tappedRow(grpMenuShit.members, camera, touchLayout ? 30 : 18);
 			if (index >= 0) {
 				if (index != curSelected) changeSelection(index - curSelected);
 				else {
-					if (touchLayout) funkin.mobile.Haptics.medium();
+					if (touchLayout) funkin.mobile.system.Haptics.medium();
 					selectOption();
 				}
 				return;
@@ -282,7 +282,7 @@ class PauseSubState extends MusicBeatSubstate
 
 	function playTouchIntro()
 	{
-		funkin.mobile.Haptics.light();
+		funkin.mobile.system.Haptics.light();
 
 		var circle = new FlxSprite().loadGraphic(Paths.image('mobile/pauseCircle'));
 		circle.scrollFactor.set();
@@ -311,6 +311,6 @@ class PauseSubState extends MusicBeatSubstate
 		FlxTween.tween(circle.scale, {x: 0.84 * 0.8, y: 0.8 * 0.8}, 0.4, {ease: FlxEase.backInOut});
 		FlxTween.tween(circle, {alpha: 0}, 0.6, {ease: FlxEase.quartOut});
 		FlxTween.tween(button, {alpha: 0}, 0.6, {ease: FlxEase.quartOut, startDelay: 0.3});
-		new FlxTimer().start(0.2, (_) -> funkin.mobile.Haptics.light());
+		new FlxTimer().start(0.2, (_) -> funkin.mobile.system.Haptics.light());
 	}
 }

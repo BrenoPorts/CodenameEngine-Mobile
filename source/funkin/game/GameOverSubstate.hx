@@ -106,7 +106,7 @@ class GameOverSubstate extends MusicBeatSubstate
 			return;
 
 		if (controls.BACK || mobileBackPressed) exit();
-		else if (controls.ACCEPT || funkin.mobile.TouchUtil.tapped) endBullshit();
+		else if (controls.ACCEPT || funkin.mobile.input.TouchUtil.tapped) endBullshit();
 
 		if (!isEnding && ((!lossSFX.playing) || (character.getAnimName() == "firstDeath" && character.isAnimFinished())) && (FlxG.sound.music == null || !FlxG.sound.music.playing))
 		{

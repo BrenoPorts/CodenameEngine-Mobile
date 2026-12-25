@@ -1,7 +1,8 @@
-package funkin.mobile;
+package funkin.mobile.input;
 
 import flixel.FlxG;
 import flixel.input.FlxInput.FlxInputState;
+import funkin.mobile.ui.EditorVirtualPad;
 
 class DoubleTapConfirm
 {

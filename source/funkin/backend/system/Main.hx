@@ -92,7 +92,7 @@ class Main extends Sprite
 		FakeCamera.instance = new FakeCamera();
 		FakeCallCamera.instance = new FakeCallCamera();
 
-		addChild(game = new FunkinGame(gameWidth, gameHeight, #if mobile funkin.mobile.CopyState.getStartState() #else MainState #end, Options.framerate, Options.framerate, skipSplash, startFullscreen));
+		addChild(game = new FunkinGame(gameWidth, gameHeight, #if mobile funkin.mobile.system.CopyState.getStartState() #else MainState #end, Options.framerate, Options.framerate, skipSplash, startFullscreen));
 
 		#if HXCPP_GC_YIELDPOINT
 		// Basically asks Garbage Collector to run during idle pause instead of every allocations.
@@ -171,12 +171,12 @@ class Main extends Sprite
 
 		Conductor.init();
 		EventManager.init();
-		funkin.mobile.TouchUtil.init();
+		funkin.mobile.input.TouchUtil.init();
 		#if mobile
-		funkin.mobile.TouchPointerPlugin.initialize();
-		funkin.mobile.ExternalInput.init();
-		funkin.mobile.PCInput.init();
-		funkin.mobile.MemorySaver.init();
+		funkin.mobile.ui.TouchPointerPlugin.initialize();
+		funkin.mobile.input.ExternalInput.init();
+		funkin.mobile.input.PCInput.init();
+		funkin.mobile.system.MemorySaver.init();
 		#end
 		FlxG.signals.focusGained.add(onFocus);
 		FlxG.signals.preStateSwitch.add(onStateSwitch);

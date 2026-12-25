@@ -7,7 +7,7 @@ import flixel.math.FlxPoint;
 import funkin.backend.system.framerate.Framerate;
 import funkin.backend.assets.ModsFolder;
 import funkin.backend.FunkinText;
-import funkin.mobile.TouchUtil;
+import funkin.mobile.input.TouchUtil;
 import haxe.io.Path;
 import sys.FileSystem;
 

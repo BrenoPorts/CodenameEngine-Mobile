@@ -64,7 +64,7 @@ class VideoCutscene extends Cutscene {
 			var cache = androidmanager.content.Context.getCacheDir();
 			if (cache == null)
 				return path;
-			var target = haxe.io.Path.addTrailingSlash(cache) + "videos/" + funkin.mobile.CopyState.getVersionKey() + "/" + haxe.io.Path.withoutDirectory(path);
+			var target = haxe.io.Path.addTrailingSlash(cache) + "videos/" + funkin.mobile.system.CopyState.getVersionKey() + "/" + haxe.io.Path.withoutDirectory(path);
 			if (sys.FileSystem.exists(target) || androidmanager.content.Assets.copy(path, target))
 				return target;
 		}

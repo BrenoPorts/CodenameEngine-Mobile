@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.ui;
 
 import flixel.FlxCamera;
 import flixel.FlxG;
@@ -7,6 +7,8 @@ import flixel.math.FlxPoint;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.util.FlxSpriteUtil;
+import funkin.mobile.input.ExternalInput;
+import funkin.mobile.input.TouchUtil;
 
 class KeyButton extends MobileButton
 {

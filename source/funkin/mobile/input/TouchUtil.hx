@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.input;
 
 import flixel.FlxBasic;
 import flixel.FlxCamera;
@@ -6,6 +6,7 @@ import flixel.FlxG;
 import flixel.FlxObject;
 import flixel.input.FlxPointer;
 import flixel.math.FlxPoint;
+import funkin.mobile.ui.MobileButton;
 #if FLX_TOUCH
 import flixel.input.touch.FlxTouch;
 #end
@@ -16,13 +17,19 @@ class TouchUtil
 	public static inline var DEFAULT_TAP_DISTANCE:Float = 40;
 	public static inline var DEFAULT_SWIPE_DISTANCE:Float = 70;
 
+	public static inline var REFERENCE_UNITS_PER_INCH:Float = 267;
+	public static inline var MIN_DISTANCE_SCALE:Float = 0.6;
+
+	public static var distanceScale(default, null):Float = 1;
+
 	static inline var NO_POINTER:Int = -1;
 	static inline var MOUSE_POINTER:Int = -2;
 
 	public static var tapDistance:Float = DEFAULT_TAP_DISTANCE;
 	public static var swipeDistance:Float = DEFAULT_SWIPE_DISTANCE;
 	public static var stepSize:Float = DEFAULT_STEP_SIZE;
-	public static var tapMaxTime:Float = 0.6;
+	public static var tapMaxTime:Float = 1.5;
+	public static var restTime:Float = 0.25;
 	public static var touchPadding:Float = 14;
 	public static var longPressTime:Float = 0.5;
 	public static var momentumEnabled:Bool = true;
@@ -82,6 +89,7 @@ class TouchUtil
 	static var velocityX:Float = 0;
 	static var horizontalFired:Bool = false;
 	static var longPressFired:Bool = false;
+	static var longPressUsed:Bool = false;
 	static var stoppedMomentum:Bool = false;
 	static var momentumY:Float = 0;
 	static var stepsEmitted:Int = 0;
@@ -110,6 +118,23 @@ class TouchUtil
 		FlxG.signals.postUpdate.add(refresh);
 		FlxG.signals.preStateSwitch.add(onStateSwitch);
 		FlxG.signals.focusLost.add(reset);
+		FlxG.signals.gameResized.add((_, _) -> updateDistanceScale());
+		updateDistanceScale();
+	}
+
+	public static function updateDistanceScale()
+	{
+		distanceScale = 1;
+		#if mobile
+		var window = FlxG.stage != null ? FlxG.stage.window : null;
+		if (window == null || window.display == null || FlxG.height <= 0)
+			return;
+		var dpi = window.display.dpi;
+		var pixelsPerUnit = window.height * window.scale / FlxG.height;
+		if (Math.isNaN(dpi) || dpi <= 0 || pixelsPerUnit <= 0)
+			return;
+		distanceScale = Math.max(MIN_DISTANCE_SCALE, Math.min(1, dpi / pixelsPerUnit / REFERENCE_UNITS_PER_INCH));
+		#end
 	}
 
 	static function onStateSwitch()
@@ -131,6 +156,7 @@ class TouchUtil
 		velocityX = 0;
 		horizontalFired = false;
 		longPressFired = false;
+		longPressUsed = false;
 		stoppedMomentum = false;
 		momentumY = 0;
 		stepsEmitted = 0;
@@ -314,6 +340,7 @@ class TouchUtil
 		velocityX = 0;
 		horizontalFired = false;
 		longPressFired = false;
+		longPressUsed = false;
 		stoppedMomentum = momentumY != 0;
 		momentumY = 0;
 		stepsEmitted = 0;
@@ -403,7 +430,7 @@ class TouchUtil
 		var elapsed = Math.max(FlxG.elapsed, 0.0001);
 		var now = haxe.Timer.stamp();
 
-		if (!tracking)
+		if (!tracking || (!moved && now - startTime >= restTime))
 			findNewPress(now);
 
 		if (tracking)
@@ -447,9 +474,11 @@ class TouchUtil
 		lastX = px;
 		lastY = py;
 
+		var tapLimit = tapDistance * distanceScale;
+		var swipeLimit = swipeDistance * distanceScale;
 		var totalX = px - startX;
 		var totalY = py - startY;
-		if (!moved && (Math.abs(totalX) > tapDistance || Math.abs(totalY) > tapDistance))
+		if (!moved && (Math.abs(totalX) > tapLimit || Math.abs(totalY) > tapLimit))
 		{
 			moved = true;
 			axis = Math.abs(totalY) >= Math.abs(totalX) ? 1 : 2;
@@ -471,7 +500,7 @@ class TouchUtil
 
 		if (moved && axis == 1)
 			emitSteps();
-		else if (moved && axis == 2 && !horizontalFired && Math.abs(totalX) >= swipeDistance)
+		else if (moved && axis == 2 && !horizontalFired && Math.abs(totalX) >= swipeLimit)
 		{
 			horizontalFired = true;
 			_swipeX = totalX > 0 ? 1 : -1;
@@ -486,10 +515,12 @@ class TouchUtil
 		var dy:Float = pointer.gameY - startY;
 		var absX:Float = Math.abs(dx);
 		var absY:Float = Math.abs(dy);
+		var tapLimit = tapDistance * distanceScale;
+		var swipeLimit = swipeDistance * distanceScale;
 
 		if (!moved)
 		{
-			if (!stoppedMomentum && !longPressFired && absX <= tapDistance && absY <= tapDistance && now - startTime <= tapMaxTime)
+			if (!stoppedMomentum && !longPressUsed && absX <= tapLimit && absY <= tapLimit && now - startTime <= tapMaxTime)
 			{
 				_tapped = true;
 				if (lastTapTime >= 0 && now - lastTapTime <= doubleTapTime && Math.abs(startX - lastTapX) <= doubleTapDistance && Math.abs(startY - lastTapY) <= doubleTapDistance)
@@ -507,15 +538,15 @@ class TouchUtil
 		}
 		else if (axis == 2)
 		{
-			if (!horizontalFired && (absX >= swipeDistance || (absX >= swipeDistance * 0.5 && Math.abs(velocityX) >= flickSpeed)))
+			if (!horizontalFired && (absX >= swipeLimit || (absX >= swipeLimit * 0.5 && Math.abs(velocityX) >= flickSpeed)))
 				_swipeX = dx > 0 ? 1 : -1;
 			horizontalFired = true;
-			if (dx > 0 && absX >= swipeDistance * 1.5 && startX <= funkin.backend.utils.ScreenUtil.safeLeft + edgeSize)
+			if (dx > 0 && absX >= swipeLimit * 1.5 && startX <= funkin.backend.utils.ScreenUtil.safeLeft + edgeSize)
 				_swipeBack = true;
 		}
 		else if (axis == 1)
 		{
-			if (stepsEmitted == 0 && (absY >= swipeDistance || (absY >= swipeDistance * 0.5 && Math.abs(velocityY) >= flickSpeed)))
+			if (stepsEmitted == 0 && (absY >= swipeLimit || (absY >= swipeLimit * 0.5 && Math.abs(velocityY) >= flickSpeed)))
 			{
 				_swipeY = dy > 0 ? 1 : -1;
 				if (_stepsY == 0)
@@ -579,6 +610,8 @@ class TouchUtil
 	static function get_longPressed():Bool
 	{
 		refresh();
+		if (_longPressed)
+			longPressUsed = true;
 		return _longPressed;
 	}
 

@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.system;
 
 #if sys
 import sys.io.File;

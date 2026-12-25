@@ -50,15 +50,15 @@ class GitarooPause extends MusicBeatState
 
 	override function update(elapsed:Float)
 	{
-		if (controls.LEFT_P || controls.RIGHT_P || funkin.mobile.TouchUtil.swipeLeft || funkin.mobile.TouchUtil.swipeRight)
+		if (controls.LEFT_P || controls.RIGHT_P || funkin.mobile.input.TouchUtil.swipeLeft || funkin.mobile.input.TouchUtil.swipeRight)
 			changeThing();
 
 		var touchAccept = false;
-		if (funkin.mobile.TouchUtil.tapped)
+		if (funkin.mobile.input.TouchUtil.tapped)
 		{
 			for (button in [replayButton, cancelButton])
 			{
-				if (funkin.mobile.TouchUtil.overlaps(button))
+				if (funkin.mobile.input.TouchUtil.overlaps(button))
 				{
 					if ((button == replayButton) != replaySelect)
 						changeThing();

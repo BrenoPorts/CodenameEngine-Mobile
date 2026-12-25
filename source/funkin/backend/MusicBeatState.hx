@@ -157,7 +157,7 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 		if (persistentUpdate || subState == null) {
 			#if mobile
 			if (subState == null && mobileBackPressed)
-				funkin.mobile.MobileControls.trigger(controls, BACK);
+				funkin.mobile.input.MobileControls.trigger(controls, BACK);
 			#end
 			callOne("preUpdate", elapsed);
 			update(elapsed);
@@ -341,13 +341,13 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 	}
 
 	public var mobileCamera:FlxCamera;
-	public var mobileBackButton:funkin.mobile.MobileButton;
-	public var mobilePauseButton:funkin.mobile.MobileButton;
+	public var mobileBackButton:funkin.mobile.ui.MobileButton;
+	public var mobilePauseButton:funkin.mobile.ui.MobileButton;
 
 	public var mobileBackPressed(get, never):Bool;
 
 	function get_mobileBackPressed():Bool
-		return mobileBackButton != null && mobileBackButton.exists && (mobileBackButton.justPressed || (mobileBackButton.visible && funkin.mobile.TouchUtil.swipeBack));
+		return mobileBackButton != null && mobileBackButton.exists && (mobileBackButton.justPressed || (mobileBackButton.visible && funkin.mobile.input.TouchUtil.swipeBack));
 
 	public function createMobileCamera():FlxCamera
 	{
@@ -360,17 +360,17 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 		return mobileCamera;
 	}
 
-	public function addBackButton():funkin.mobile.MobileButton
+	public function addBackButton():funkin.mobile.ui.MobileButton
 	{
 		if (mobileBackButton == null)
-			add(mobileBackButton = funkin.mobile.MobileButton.createBack(createMobileCamera()));
+			add(mobileBackButton = funkin.mobile.ui.MobileButton.createBack(createMobileCamera()));
 		return mobileBackButton;
 	}
 
-	public function addPauseButton():funkin.mobile.MobileButton
+	public function addPauseButton():funkin.mobile.ui.MobileButton
 	{
 		if (mobilePauseButton == null)
-			add(mobilePauseButton = funkin.mobile.MobileButton.createPause(createMobileCamera()));
+			add(mobilePauseButton = funkin.mobile.ui.MobileButton.createPause(createMobileCamera()));
 		return mobilePauseButton;
 	}
 

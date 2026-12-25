@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.ui;
 
 import flixel.FlxCamera;
 import flixel.FlxG;
@@ -9,6 +9,7 @@ import flixel.math.FlxAngle;
 import flixel.math.FlxPoint;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
+import funkin.mobile.input.ExternalInput;
 
 class TouchPointerPlugin extends FlxTypedSpriteGroup<TouchPointer>
 {

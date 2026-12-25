@@ -10,7 +10,7 @@ import funkin.backend.scripting.events.menu.MenuChangeEvent;
 import funkin.backend.scripting.events.menu.freeplay.*;
 import funkin.backend.system.Conductor;
 import funkin.game.HealthIcon;
-import funkin.mobile.TouchUtil;
+import funkin.mobile.input.TouchUtil;
 import funkin.savedata.FunkinSave;
 import funkin.backend.system.Controls.Control;
 import funkin.backend.TurboControls;

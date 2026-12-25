@@ -40,7 +40,7 @@ class WarningState extends MusicBeatState {
 	public override function update(elapsed:Float) {
 		super.update(elapsed);
 
-		var accept = controls.ACCEPT || funkin.mobile.TouchUtil.tapped;
+		var accept = controls.ACCEPT || funkin.mobile.input.TouchUtil.tapped;
 
 		if (accept && transitioning) {
 			FlxG.camera.stopFX(); FlxG.camera.visible = false;

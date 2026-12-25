@@ -249,7 +249,7 @@ class AntiCrashSession
 					freezeReported = true;
 					var line = '[AntiCrash] Freeze detected: no frame for ${Math.round(frozen)}s in "$currentStateName" (mod: ${ModsFolder.currentModFolder != null ? ModsFolder.currentModFolder : "(default)"})';
 					#if mobile
-					funkin.mobile.MobileLog.write(line);
+					funkin.mobile.system.MobileLog.write(line);
 					#else
 					Sys.println(line);
 					#end

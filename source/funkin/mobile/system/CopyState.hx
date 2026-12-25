@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.system;
 
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -416,7 +416,7 @@ class CopyState extends FlxState
 		for (folder in StorageUtil.USER_FOLDERS)
 			StorageUtil.cleanTempFiles(root, folder);
 		for (job in failedJobs)
-			funkin.mobile.MobileLog.write('[CopyState] Failed to copy ${job.source} -> ${job.target}' + (StorageUtil.lastError != null ? ' (${StorageUtil.lastError})' : ''));
+			funkin.mobile.system.MobileLog.write('[CopyState] Failed to copy ${job.source} -> ${job.target}' + (StorageUtil.lastError != null ? ' (${StorageUtil.lastError})' : ''));
 
 		writeVersion();
 		StorageUtil.clearReextract();

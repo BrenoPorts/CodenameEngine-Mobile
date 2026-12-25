@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.system;
 
 #if ios
 @:cppFileCode('#include <AudioToolbox/AudioToolbox.h>')

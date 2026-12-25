@@ -9,8 +9,8 @@ import funkin.backend.scripting.events.NameEvent;
 import funkin.menus.credits.CreditsMain;
 import funkin.options.OptionsMenu;
 import flixel.graphics.frames.FlxFramesCollection;
-import funkin.mobile.MobileButton;
-import funkin.mobile.TouchUtil;
+import funkin.mobile.ui.MobileButton;
+import funkin.mobile.input.TouchUtil;
 import lime.app.Application;
 
 using StringTools;

@@ -510,10 +510,10 @@ final class CoolUtil
 	@:noUsing public static inline function playMenuSFX(menuSFX:CoolSfx = SCROLL, volume:Float = 1):FlxSound {
 		#if mobile
 		switch (menuSFX) {
-			case CONFIRM: funkin.mobile.Haptics.confirm();
-			case CANCEL: funkin.mobile.Haptics.light();
-			case WARNING: funkin.mobile.Haptics.medium();
-			default: funkin.mobile.Haptics.select();
+			case CONFIRM: funkin.mobile.system.Haptics.confirm();
+			case CANCEL: funkin.mobile.system.Haptics.light();
+			case WARNING: funkin.mobile.system.Haptics.medium();
+			default: funkin.mobile.system.Haptics.select();
 		}
 		#end
 		return FlxG.sound.play(Paths.sound(switch(menuSFX) {

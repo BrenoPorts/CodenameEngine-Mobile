@@ -1,10 +1,12 @@
-package funkin.mobile;
+package funkin.mobile.ui;
 
 import flixel.FlxBasic;
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.math.FlxPoint;
+import funkin.mobile.input.ExternalInput;
+import funkin.mobile.input.TouchUtil;
 
 class Hitbox extends FlxBasic
 {

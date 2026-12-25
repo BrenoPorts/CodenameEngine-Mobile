@@ -132,7 +132,7 @@ final class Logs {
 		try {
 			Sys.println(line);
 		} catch (_:Dynamic) {}
-		funkin.mobile.MobileLog.write(line);
+		funkin.mobile.system.MobileLog.write(line);
 		#else
 		nativeTrace([for(t in text) t.text].join(""));
 		#end

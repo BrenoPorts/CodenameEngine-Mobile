@@ -11,7 +11,7 @@ import funkin.backend.scripting.events.CancellableEvent;
 import funkin.backend.scripting.events.menu.MenuChangeEvent;
 import funkin.backend.scripting.events.menu.storymenu.*;
 import funkin.backend.week.*;
-import funkin.mobile.TouchUtil;
+import funkin.mobile.input.TouchUtil;
 import funkin.savedata.FunkinSave;
 import haxe.io.Path;
 import haxe.xml.Access;

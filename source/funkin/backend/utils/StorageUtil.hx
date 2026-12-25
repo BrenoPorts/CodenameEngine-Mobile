@@ -119,7 +119,7 @@ class StorageUtil
 		if (path == null)
 			return false;
 		path = Path.addTrailingSlash(path);
-		return funkin.mobile.CopyState.hasExtractedMods(path) || funkin.mobile.CopyState.hasLegacyAssets(path);
+		return funkin.mobile.system.CopyState.hasExtractedMods(path) || funkin.mobile.system.CopyState.hasLegacyAssets(path);
 	}
 
 	public static function reload()
@@ -248,7 +248,7 @@ class StorageUtil
 			'Free space: ${formatSize(getFreeSpace())}',
 			'Mods: ${countFolders(getModsPath())}',
 			'Addons: ${countFolders(getAddonsPath())}',
-			'Mods extracted: ${funkin.mobile.CopyState.hasExtractedMods() ? "yes" : "no"}',
+			'Mods extracted: ${funkin.mobile.system.CopyState.hasExtractedMods() ? "yes" : "no"}',
 			'Assets: read from the app'
 		];
 		return lines.join("\n");

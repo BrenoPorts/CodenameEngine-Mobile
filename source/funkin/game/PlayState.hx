@@ -313,7 +313,7 @@ class PlayState extends MusicBeatState
 	 */
 	public var iconArray:Array<HealthIcon> = [];
 
-	public var hitbox:funkin.mobile.Hitbox;
+	public var hitbox:funkin.mobile.ui.Hitbox;
 	public var mobileArrows:Bool = false;
 	public var mobilePauseCircle:FlxSprite;
 	/**
@@ -727,7 +727,7 @@ class PlayState extends MusicBeatState
 		camHUD.bgColor.alpha = 0;
 
 		#if mobile
-		mobileArrows = funkin.mobile.Hitbox.isArrowsMode();
+		mobileArrows = funkin.mobile.ui.Hitbox.isArrowsMode();
 		#end
 		downscroll = Options.downscroll #if mobile || mobileArrows #end;
 
@@ -860,7 +860,7 @@ class PlayState extends MusicBeatState
 			var isPlayerLine:Bool = !(strumLine.type == 2 || (!coopMode && !((strumLine.type == 1 && !opponentMode) || (strumLine.type == 0 && opponentMode))));
 			#if mobile
 			if (isPlayerLine && mobileArrows)
-				strScale *= funkin.mobile.Hitbox.getArrowsScale();
+				strScale *= funkin.mobile.ui.Hitbox.getArrowsScale();
 			#end
 			var strSpacing:Float = strumLine.strumSpacing == null ? 1 : strumLine.strumSpacing;
 			var keyCount:Int = strumLine.keyCount == null ? 4 : strumLine.keyCount;
@@ -1023,7 +1023,7 @@ class PlayState extends MusicBeatState
 
 	public function createMobileControls() {
 		if (hitbox == null) {
-			hitbox = new funkin.mobile.Hitbox(getMobileKeyCount());
+			hitbox = new funkin.mobile.ui.Hitbox(getMobileKeyCount());
 			hitbox.cameras = [createMobileCamera()];
 			add(hitbox);
 		}
@@ -1084,9 +1084,9 @@ class PlayState extends MusicBeatState
 	function layoutMobilePlayerLine(strLine:StrumLine, areaLeft:Float, areaRight:Float) {
 		var count = strLine.members.length;
 		if (count == 0) return;
-		var shift = funkin.mobile.Hitbox.ARROWS_SHIFT * funkin.mobile.Hitbox.getArrowsAmplification();
+		var shift = funkin.mobile.ui.Hitbox.ARROWS_SHIFT * funkin.mobile.ui.Hitbox.getArrowsAmplification();
 		var size = Note.swagWidth * strLine.strumScale;
-		var stride = size * funkin.mobile.Hitbox.getArrowsSpacing();
+		var stride = size * funkin.mobile.ui.Hitbox.getArrowsSpacing();
 		var half = Std.int(count / 2);
 		var gap = count > 1 ? shift * 3 : 0;
 		var maxSpan = areaRight - areaLeft - size;
@@ -1096,13 +1096,13 @@ class PlayState extends MusicBeatState
 			shift *= fit;
 			gap *= fit;
 		}
-		var firstCenter = (FlxG.width - stride * count) / 2 + funkin.mobile.Hitbox.ARROWS_X_OFFSET + funkin.mobile.Hitbox.ARROWS_CENTER_OFFSET - shift * 2;
+		var firstCenter = (FlxG.width - stride * count) / 2 + funkin.mobile.ui.Hitbox.ARROWS_X_OFFSET + funkin.mobile.ui.Hitbox.ARROWS_CENTER_OFFSET - shift * 2;
 		var lastCenter = firstCenter + stride * (count - 1) + gap;
 		var minCenter = areaLeft + size / 2;
 		var maxCenter = areaRight - size / 2;
 		if (firstCenter < minCenter) firstCenter += minCenter - firstCenter;
 		else if (lastCenter > maxCenter) firstCenter -= lastCenter - maxCenter;
-		var visualY = (FlxG.height - size) * funkin.mobile.Hitbox.ARROWS_BOTTOM_RATIO - funkin.mobile.Hitbox.ARROWS_Y_OFFSET;
+		var visualY = (FlxG.height - size) * funkin.mobile.ui.Hitbox.ARROWS_BOTTOM_RATIO - funkin.mobile.ui.Hitbox.ARROWS_Y_OFFSET;
 		for (i => strum in strLine.members)
 			if (strum != null) {
 				keepMobileStrumIntro(strum, i);
@@ -1117,10 +1117,10 @@ class PlayState extends MusicBeatState
 
 	function layoutMobileOpponentLine(strLine:StrumLine) {
 		strLine.notes.visible = false;
-		var miniScale = funkin.mobile.Hitbox.getOpponentScale();
+		var miniScale = funkin.mobile.ui.Hitbox.getOpponentScale();
 		var scale = Flags.DEFAULT_NOTE_SCALE * strLine.strumScale * miniScale;
 		var stride = Note.swagWidth * strLine.strumScale * miniScale;
-		var x = funkin.backend.utils.ScreenUtil.safeLeft + funkin.mobile.Hitbox.OPPONENT_X_OFFSET;
+		var x = funkin.backend.utils.ScreenUtil.safeLeft + funkin.mobile.ui.Hitbox.OPPONENT_X_OFFSET;
 		for (i => strum in strLine.members) {
 			if (strum == null) continue;
 			keepMobileStrumIntro(strum, i);
@@ -1714,7 +1714,7 @@ class PlayState extends MusicBeatState
 		}
 
 		#if mobile
-		if (mobilePauseCircle != null) mobilePauseCircle.visible = !funkin.mobile.ExternalInput.touchDisabled;
+		if (mobilePauseCircle != null) mobilePauseCircle.visible = !funkin.mobile.input.ExternalInput.touchDisabled;
 		#end
 		if ((controls.PAUSE || (mobilePauseButton != null && mobilePauseButton.justPressed)) && startedCountdown && canPause)
 			pauseGame();
@@ -2132,7 +2132,7 @@ class PlayState extends MusicBeatState
 		deathCounter++;
 
 		#if mobile
-		funkin.mobile.Haptics.death();
+		funkin.mobile.system.Haptics.death();
 		#end
 		openSubState(new GameOverSubstate(event.x, event.y, event.deathCharID, event.isPlayer, event.gameOverSong, event.lossSFX, event.retrySFX));
 
@@ -2290,7 +2290,7 @@ class PlayState extends MusicBeatState
 
 		if (event.playMissSound) FlxG.sound.play(event.missSound, event.missVolume);
 		#if mobile
-		if (strumLine != null && !strumLine.cpu) funkin.mobile.Haptics.miss();
+		if (strumLine != null && !strumLine.cpu) funkin.mobile.system.Haptics.miss();
 		#end
 
 		if (event.muteVocals) {
@@ -2373,7 +2373,7 @@ class PlayState extends MusicBeatState
 			event = EventManager.get(NoteHitEvent).recycle(false, false, false, null, null, null, note, strumLine.characters, false, note.noteType, note.animSuffix.getDefault(note.strumID < strumLine.members.length ? strumLine.members[note.strumID].animSuffix : strumLine.animSuffix), "game/score/", "", note.strumID, 0, null, 0, rating.name, false, null, null, null, null, true, iconP2, false);
 		event.deleteNote = !note.isSustainNote; // work around, to allow sustain notes to be deleted
 		#if mobile
-		if (strumLine != null && !strumLine.cpu && !note.isSustainNote) funkin.mobile.Haptics.noteHit();
+		if (strumLine != null && !strumLine.cpu && !note.isSustainNote) funkin.mobile.system.Haptics.noteHit();
 		#end
 		event = scripts.event(strumLine != null && !strumLine.cpu ? "onPlayerHit" : "onDadHit", event);
 		strumLine.onHit.dispatch(event);

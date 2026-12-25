@@ -136,11 +136,11 @@ class Script extends FlxBasic implements IFlxDestroyable
 			"Alphabet" => funkin.menus.ui.Alphabet,
 			"Flags" => funkin.backend.system.Flags,
 
-			"TouchUtil" => funkin.mobile.TouchUtil,
-			"MobileButton" => funkin.mobile.MobileButton,
-			"MobileControls" => funkin.mobile.MobileControls,
-			"PCInput" => funkin.mobile.PCInput,
-			"Hitbox" => funkin.mobile.Hitbox,
+			"TouchUtil" => funkin.mobile.input.TouchUtil,
+			"MobileButton" => funkin.mobile.ui.MobileButton,
+			"MobileControls" => funkin.mobile.input.MobileControls,
+			"PCInput" => funkin.mobile.input.PCInput,
+			"Hitbox" => funkin.mobile.ui.Hitbox,
 			"AntiCrash" => funkin.backend.system.modules.AntiCrash,
 			"isMobile" => #if mobile true #else false #end,
 			"ScreenUtil" => funkin.backend.utils.ScreenUtil,
@@ -202,6 +202,14 @@ class Script extends FlxBasic implements IFlxDestroyable
 		redirects[events + "PlayAnimEvent"] = events + "sprite.PlayAnimEvent";
 		redirects[events + "StageNodeEvent"] = events + "stage.StageNodeEvent";
 		redirects[events + "StageXMLEvent"] = events + "stage.StageXMLEvent";
+
+		final mobile = "funkin.mobile.";
+		for (name in ["TouchUtil", "ExternalInput", "MobileControls", "DoubleTapConfirm", "PCInput"])
+			redirects[mobile + name] = mobile + "input." + name;
+		for (name in ["Hitbox", "MobileButton", "EditorVirtualPad", "TouchPointerPlugin"])
+			redirects[mobile + name] = mobile + "ui." + name;
+		for (name in ["CopyState", "MemorySaver", "MobileLog", "Haptics"])
+			redirects[mobile + name] = mobile + "system." + name;
 
 		// Old State Names
 		redirects["funkin.menus.BetaWarningState"] = "funkin.menus.WarningState";

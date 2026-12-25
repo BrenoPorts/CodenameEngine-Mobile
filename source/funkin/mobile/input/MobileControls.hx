@@ -1,4 +1,4 @@
-package funkin.mobile;
+package funkin.mobile.input;
 
 import flixel.FlxG;
 import flixel.input.actions.FlxAction.FlxActionDigital;
