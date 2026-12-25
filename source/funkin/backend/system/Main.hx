@@ -179,6 +179,7 @@ class Main extends Sprite
 		funkin.mobile.ui.TouchPointerPlugin.initialize();
 		funkin.mobile.input.ExternalInput.init();
 		funkin.mobile.input.PCInput.init();
+		funkin.mobile.system.Haptics.init();
 		#if MOD_SUPPORT
 		funkin.mobile.ui.ModsMenuButton.init();
 		#end

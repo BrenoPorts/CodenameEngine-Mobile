@@ -161,6 +161,7 @@
 
 	<haxelib name="hxcpp-debug-server" if="debug"/>
 	<haxelib name="android-manager" if="android"/>
+	<haxelib name="extension-haptics" if="android || ios"/>
 
 	<!-- ____________________________ Source Settings ___________________________ -->
 

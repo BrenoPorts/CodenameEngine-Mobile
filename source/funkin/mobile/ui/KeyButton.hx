@@ -43,6 +43,7 @@ class KeyButton extends MobileButton
 
 	public function refreshHeld():Bool
 	{
+		var wasHeld = held;
 		held = false;
 		if (!enabled || !exists || !visible || ExternalInput.touchDisabled)
 		{
@@ -72,6 +73,8 @@ class KeyButton extends MobileButton
 			touchID = null;
 		point.put();
 		#end
+		if (held && !wasHeld)
+			funkin.mobile.system.Haptics.light();
 		return held;
 	}
 

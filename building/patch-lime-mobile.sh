@@ -135,3 +135,25 @@ if [ -n "$OPENFL_PATH" ] && [ -f "$CONTEXT3D" ] && grep -q 'bgraExtension:Dynami
 	fi
 	echo "Fixed the BGRA extension lookup in OpenFL Context3D.hx for mobile."
 fi
+
+LIME_GAMEPAD="$LIME_PATH/src/lime/ui/Gamepad.hx"
+HAPTICS_PATH="${3:-$(haxelib libpath extension-haptics 2>/dev/null || true)}"
+HAPTIC_GAMEPAD="$HAPTICS_PATH/extension/haptics/HapticGamepad.hx"
+HAPTIC_BUILD="$HAPTICS_PATH/project/haptic-ios/Build.xml"
+if [ -n "$HAPTICS_PATH" ] && [ -f "$HAPTIC_GAMEPAD" ] && ! grep -q "function hasRumble" "$LIME_GAMEPAD" && grep -q "hasRumble()" "$HAPTIC_GAMEPAD"; then
+	perl -0pi -e 's/ \&\& gamepad\.hasRumble\(\)//g; s/ \|\| !gamepad\.hasRumble\(\)//g; s/ \|\| !gamepad\.hasRumbleTriggers\(\)//g; s/if \(gamepad\.rumble\(lo, hi, ms\)\)\s*played = true;/gamepad.rumble(lo, hi, ms);\n\t\t\tplayed = true;/; s/if \(gamepad\.rumbleTriggers\([^;]*played = true;/played = false;/' "$HAPTIC_GAMEPAD"
+	if grep -q "hasRumble\|rumbleTriggers\|if (gamepad.rumble" "$HAPTIC_GAMEPAD"; then
+		echo "Could not adapt HapticGamepad.hx to this version of Lime."
+		exit 1
+	fi
+	echo "Adapted HapticGamepad.hx to the gamepad rumble of cne-lime."
+fi
+
+if [ -n "$HAPTICS_PATH" ] && [ -f "$HAPTIC_BUILD" ] && ! grep -q "fobjc-arc" "$HAPTIC_BUILD"; then
+	perl -0pi -e 's/(<files id="haptic">\s*\n)/$1\t\t<compilerflag value="-fobjc-arc" \/>\n/' "$HAPTIC_BUILD"
+	if ! grep -q "fobjc-arc" "$HAPTIC_BUILD"; then
+		echo "Could not enable ARC for the iOS haptics."
+		exit 1
+	fi
+	echo "Enabled ARC for the iOS haptics."
+fi

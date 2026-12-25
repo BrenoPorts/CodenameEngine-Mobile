@@ -128,7 +128,7 @@ class Hitbox extends FlxBasic
 				touch.getWorldPosition(camera, world);
 				processPointer(touch.touchPointID, touch.gameX, touch.gameY, world.x, world.y, touch.justPressed, currentLanes);
 			}
-			else if (touch.justReleased && !touchLanes.exists(touch.touchPointID))
+			else if (TouchUtil.isQuickTap(touch))
 			{
 				touch.getWorldPosition(camera, world);
 				processPointer(touch.touchPointID, touch.gameX, touch.gameY, world.x, world.y, true, new Map());

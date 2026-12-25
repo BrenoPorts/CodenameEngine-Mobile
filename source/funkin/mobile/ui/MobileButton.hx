@@ -152,6 +152,7 @@ class MobileButton extends FlxSprite
 				pressTimer = 0.15;
 			else
 				animation.play('press', true);
+			funkin.mobile.system.Haptics.light();
 			if (onPress != null)
 				onPress();
 		}

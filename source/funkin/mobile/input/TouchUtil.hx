@@ -18,6 +18,7 @@ class TouchUtil
 	public static inline var DEFAULT_SWIPE_DISTANCE:Float = 70;
 
 	public static inline var REFERENCE_UNITS_PER_INCH:Float = 267;
+	public static inline var GESTURE_GUARD_CENTER:Float = 0.8;
 	public static inline var MIN_DISTANCE_SCALE:Float = 0.6;
 
 	public static var distanceScale(default, null):Float = 1;
@@ -118,9 +119,28 @@ class TouchUtil
 		FlxG.signals.postUpdate.add(refresh);
 		FlxG.signals.preStateSwitch.add(onStateSwitch);
 		FlxG.signals.focusLost.add(reset);
+		#if android
+		FlxG.signals.postStateSwitch.add(updateAndroidTouch);
+		FlxG.signals.focusGained.add(updateAndroidTouch);
+		#end
 		FlxG.signals.gameResized.add((_, _) -> updateDistanceScale());
 		updateDistanceScale();
 	}
+
+	#if android
+	static function updateAndroidTouch()
+	{
+		try
+		{
+			androidmanager.view.Input.requestUnbufferedDispatch(true);
+			if (FlxG.state is PlayState)
+				androidmanager.view.SystemGestures.excludeEdges(true, true, GESTURE_GUARD_CENTER);
+			else
+				androidmanager.view.SystemGestures.clear();
+		}
+		catch (_:Dynamic) {}
+	}
+	#end
 
 	public static function updateDistanceScale()
 	{

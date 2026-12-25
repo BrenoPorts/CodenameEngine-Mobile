@@ -1268,6 +1268,9 @@ class PlayState extends MusicBeatState
 		countdown.scrollFactor.set();
 
 		add(countdown);
+		#if mobile
+		if (!event.cancelled && swagCounter < 4) funkin.mobile.system.Haptics.countdown(swagCounter == 3);
+		#end
 
 		gameAndCharsEvent("onPostCountdown", event);
 	}
@@ -2373,7 +2376,10 @@ class PlayState extends MusicBeatState
 			event = EventManager.get(NoteHitEvent).recycle(false, false, false, null, null, null, note, strumLine.characters, false, note.noteType, note.animSuffix.getDefault(note.strumID < strumLine.members.length ? strumLine.members[note.strumID].animSuffix : strumLine.animSuffix), "game/score/", "", note.strumID, 0, null, 0, rating.name, false, null, null, null, null, true, iconP2, false);
 		event.deleteNote = !note.isSustainNote; // work around, to allow sustain notes to be deleted
 		#if mobile
-		if (strumLine != null && !strumLine.cpu && !note.isSustainNote) funkin.mobile.system.Haptics.noteHit();
+		if (strumLine != null && !strumLine.cpu) {
+			if (note.isSustainNote) funkin.mobile.system.Haptics.hold();
+			else funkin.mobile.system.Haptics.noteHit(rating.name);
+		}
 		#end
 		event = scripts.event(strumLine != null && !strumLine.cpu ? "onPlayerHit" : "onDadHit", event);
 		strumLine.onHit.dispatch(event);
