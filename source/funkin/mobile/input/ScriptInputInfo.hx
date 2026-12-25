@@ -19,6 +19,8 @@ class ScriptInputInfo
 	static final WHEEL:EReg = ~/FlxG\.mouse\.wheel\b/;
 	static final KEYS:EReg = ~/(?:keys\.(?:justPressed|pressed|justReleased)|FlxKey)\.([A-Z]+)\b/;
 	static final EXTRA_CONTROLS:EReg = ~/controls\.(CHANGE_MODE|SWITCHMOD|RESET)\b/;
+	static final MODS_MENU:EReg = ~/\bModSwitchMenu\b|controls\.SWITCHMOD\b/;
+	static final OWN_MODS_BUTTON:EReg = ~/MobileButton\.createMods\b/;
 	static final PAD_KEY:EReg = ~/^([A-Z]|SPACE|SHIFT|TAB)$/;
 
 	public var scriptCount(default, null):Int = 0;
@@ -30,6 +32,8 @@ class ScriptInputInfo
 	public var click(default, null):Bool = false;
 	public var rightClick(default, null):Bool = false;
 	public var wheel(default, null):Bool = false;
+	public var modsMenu(default, null):Bool = false;
+	public var ownModsButton(default, null):Bool = false;
 	public var keys(default, null):Array<FlxKey> = [];
 	public var extraControls(default, null):Array<String> = [];
 
@@ -83,6 +87,8 @@ class ScriptInputInfo
 		enter = enter || ENTER.match(code);
 		click = click || CLICK.match(code);
 		rightClick = rightClick || RIGHT_CLICK.match(code);
+		modsMenu = modsMenu || MODS_MENU.match(code);
+		ownModsButton = ownModsButton || OWN_MODS_BUTTON.match(code);
 		wheel = wheel || WHEEL.match(code);
 
 		for (name in findAll(KEYS, code))

@@ -73,7 +73,9 @@ class GlobalScript {
 
 			if (Flags.PATHS_CACHE_RESET_ON_SWITCH_STATE) Paths.assetsTree.resetAssetPathCache();
 
-			var stateName = Type.getClassName(Type.getClass(@:privateAccess FlxG.game._requestedState));
+			var stateClass = Type.getClass(@:privateAccess FlxG.game._requestedState);
+			if (stateClass == null) return;
+			var stateName = Type.getClassName(stateClass);
 			stateName = stateName.substring(stateName.lastIndexOf(".") + 1);
 			if (Flags.MOD_REDIRECT_STATES.exists(stateName)) {
 				@:privateAccess {

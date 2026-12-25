@@ -253,6 +253,10 @@ class PCInput
 		if (scripted)
 			for (name in info.extraControls)
 			{
+				#if (mobile && MOD_SUPPORT)
+				if (name == "SWITCHMOD" && funkin.mobile.ui.ModsMenuButton.isMainMenu(FlxG.state))
+					continue;
+				#end
 				var list = switch (name)
 				{
 					case "CHANGE_MODE": Options.SOLO_CHANGE_MODE;

@@ -146,6 +146,9 @@ class Main extends Sprite
 		hscript.Interp.importRedirects = funkin.backend.scripting.Script.getDefaultImportRedirects();
 
 		#if GLOBAL_SCRIPT
+		#if (mobile && MOD_SUPPORT)
+		funkin.mobile.ui.ModsMenuButton.watchRedirects();
+		#end
 		funkin.backend.scripting.GlobalScript.init();
 		#end
 
@@ -176,6 +179,9 @@ class Main extends Sprite
 		funkin.mobile.ui.TouchPointerPlugin.initialize();
 		funkin.mobile.input.ExternalInput.init();
 		funkin.mobile.input.PCInput.init();
+		#if MOD_SUPPORT
+		funkin.mobile.ui.ModsMenuButton.init();
+		#end
 		funkin.mobile.system.MemorySaver.init();
 		#end
 		FlxG.signals.focusGained.add(onFocus);

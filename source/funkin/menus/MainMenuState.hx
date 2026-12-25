@@ -30,12 +30,6 @@ class MainMenuState extends MusicBeatState
 
 	var devModeWarning:FunkinText;
 
-	#if (mobile && MOD_SUPPORT)
-	var modsButton:MobileButton;
-	#end
-	#if mobile
-	#end
-
 	public var canAccessDebugMenus:Bool = #if mobile false #else !Flags.DISABLE_EDITORS #end;
 
 	override function create()
@@ -117,10 +111,6 @@ class MainMenuState extends MusicBeatState
 		devModeWarning.alpha = 0;
 
 		addBackButton();
-
-		#if (mobile && MOD_SUPPORT)
-		add(modsButton = MobileButton.createMods(createMobileCamera()));
-		#end
 	}
 
 	var selectedSomethin:Bool = false;
@@ -171,7 +161,7 @@ class MainMenuState extends MusicBeatState
 				FlxG.switchState(new TitleState());
 
 			#if MOD_SUPPORT
-			if (controls.SWITCHMOD || TouchUtil.tappedOn(versionText) #if (mobile) || (modsButton != null && modsButton.justPressed) #end) {
+			if (controls.SWITCHMOD || TouchUtil.tappedOn(versionText)) {
 				openSubState(new ModSwitchMenu());
 				persistentUpdate = false;
 				persistentDraw = true;
