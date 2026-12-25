@@ -286,19 +286,26 @@ jobs:
           EOF
 
       - name: Caching asset optimizer
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             building/optimizer/target
-          key: optimizer-${{ runner.os }}-${{ hashFiles('building/optimizer/Cargo.toml', 'building/optimizer/src/**') }}
+          key: optimizer-${{ runner.os }}-${{ hashFiles('building/optimizer/Cargo.toml', 'building/optimizer/Cargo.lock', 'building/optimizer/src/**') }}
           restore-keys: optimizer-${{ runner.os }}-
+
+      - name: Caching optimized assets
+        uses: actions/cache@v6
+        with:
+          path: .optimized
+          key: optimized-${{ hashFiles('building/optimizer/src/**') }}-${{ hashFiles('assets/**', 'mods/**') }}
+          restore-keys: optimized-${{ hashFiles('building/optimizer/src/**') }}-
 
       - name: Optimizing assets
         run: |
           cargo build --release --manifest-path building/optimizer/Cargo.toml
-          building/optimizer/target/release/cne-optimizer assets mods --level 2 --strip-sources
+          building/optimizer/target/release/cne-optimizer assets mods --level 2 --strip-sources --store .optimized
 
       - name: Building the game
         run: |
@@ -391,7 +398,7 @@ jobs:
     name: iOS Build
     needs: prepare
     if: needs.prepare.outputs.ios == 'true'
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       - name: Pulling the new commit
@@ -399,6 +406,12 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+
+      - name: Selecting the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE/Contents/Developer"; fi
+          xcodebuild -version
 
       - name: Setting up Haxe
         uses: krdlab/setup-haxe@v2
@@ -414,15 +427,15 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .haxelib
-          key: libs-ios-${{ env.LIBS_CACHE_VERSION }}-${{ needs.prepare.outputs.libs }}
+          key: libs-ios-macos15-${{ env.LIBS_CACHE_VERSION }}-${{ needs.prepare.outputs.libs }}
 
       - name: Restoring compile cache
         if: ${{ !inputs.clear_compile_cache }}
         uses: actions/cache/restore@v6
         with:
           path: .hxcpp_cache
-          key: hxcpp-ios-${{ env.BUILD_TYPE }}-${{ github.run_id }}
-          restore-keys: hxcpp-ios-${{ env.BUILD_TYPE }}-
+          key: hxcpp-ios-macos15-${{ env.BUILD_TYPE }}-${{ github.run_id }}
+          restore-keys: hxcpp-ios-macos15-${{ env.BUILD_TYPE }}-
 
       - name: Updating haxelib
         run: haxelib --global update haxelib
@@ -446,7 +459,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: .haxelib
-          key: libs-${{ github.job }}-${{ env.LIBS_CACHE_VERSION }}-${{ needs.prepare.outputs.libs }}
+          key: libs-ios-macos15-${{ env.LIBS_CACHE_VERSION }}-${{ needs.prepare.outputs.libs }}
 
       - name: Removing stale precompiled headers
         run: |
@@ -455,19 +468,26 @@ jobs:
           fi
 
       - name: Caching asset optimizer
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             building/optimizer/target
-          key: optimizer-${{ runner.os }}-${{ hashFiles('building/optimizer/Cargo.toml', 'building/optimizer/src/**') }}
+          key: optimizer-${{ runner.os }}-${{ hashFiles('building/optimizer/Cargo.toml', 'building/optimizer/Cargo.lock', 'building/optimizer/src/**') }}
           restore-keys: optimizer-${{ runner.os }}-
+
+      - name: Caching optimized assets
+        uses: actions/cache@v6
+        with:
+          path: .optimized
+          key: optimized-${{ hashFiles('building/optimizer/src/**') }}-${{ hashFiles('assets/**', 'mods/**') }}
+          restore-keys: optimized-${{ hashFiles('building/optimizer/src/**') }}-
 
       - name: Optimizing assets
         run: |
           cargo build --release --manifest-path building/optimizer/Cargo.toml
-          building/optimizer/target/release/cne-optimizer assets mods --level 2 --strip-sources
+          building/optimizer/target/release/cne-optimizer assets mods --level 2 --strip-sources --store .optimized
 
       - name: Building the game
         run: |
@@ -495,7 +515,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: .hxcpp_cache
-          key: hxcpp-ios-${{ env.BUILD_TYPE }}-${{ github.run_id }}
+          key: hxcpp-ios-macos15-${{ env.BUILD_TYPE }}-${{ github.run_id }}
 
       - name: Packaging the IPA
         run: |

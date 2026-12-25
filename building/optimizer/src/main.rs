@@ -23,6 +23,7 @@ struct Config {
     duplicates: bool,
     dry_run: bool,
     cache: Option<PathBuf>,
+    store: Option<PathBuf>,
     jobs: usize,
     verbose: bool,
 }
@@ -34,6 +35,7 @@ struct Stats {
     changed: AtomicUsize,
     skipped: AtomicUsize,
     cached: AtomicUsize,
+    stored: AtomicUsize,
     removed: AtomicUsize,
     removed_bytes: AtomicU64,
     failed: AtomicUsize,
@@ -46,7 +48,7 @@ enum Kind {
 }
 
 fn usage() -> &'static str {
-    "usage: cne-optimizer [paths...] [--level 0-6] [--zopfli N] [--max] [--strip-sources] [--duplicates] [--dry-run] [--cache FILE] [--jobs N] [--verbose]"
+    "usage: cne-optimizer [paths...] [--level 0-6] [--zopfli N] [--max] [--strip-sources] [--duplicates] [--dry-run] [--cache FILE] [--store DIR] [--jobs N] [--verbose]"
 }
 
 fn parse_args() -> Result<Config, String> {
@@ -58,6 +60,7 @@ fn parse_args() -> Result<Config, String> {
         duplicates: false,
         dry_run: false,
         cache: None,
+        store: None,
         jobs: 0,
         verbose: false,
     };
@@ -74,6 +77,7 @@ fn parse_args() -> Result<Config, String> {
             "--duplicates" => config.duplicates = true,
             "--dry-run" => config.dry_run = true,
             "--cache" => config.cache = Some(PathBuf::from(args.next().ok_or("--cache needs a file")?)),
+            "--store" => config.store = Some(PathBuf::from(args.next().ok_or("--store needs a folder")?)),
             "--jobs" => config.jobs = next_number(&mut args, "--jobs")? as usize,
             "--verbose" | "-v" => config.verbose = true,
             "--help" | "-h" => return Err(usage().to_string()),
@@ -467,13 +471,17 @@ fn report_duplicates(files: &[PathBuf]) {
 }
 
 fn main() -> ExitCode {
-    let config = match parse_args() {
+    let mut config = match parse_args() {
         Ok(config) => config,
         Err(message) => {
             eprintln!("{message}");
             return ExitCode::from(2);
         }
     };
+    if let Some(store) = &config.store {
+        let salt = format!("level{}-zopfli{}", config.level, config.zopfli);
+        config.store = Some(store.join(salt));
+    }
     if config.jobs > 0 {
         let _ = rayon::ThreadPoolBuilder::new().num_threads(config.jobs).build_global();
     }
@@ -520,11 +528,38 @@ fn main() -> ExitCode {
             stats.cached.fetch_add(1, Ordering::Relaxed);
             return;
         }
+        let store_path = config.store.as_ref().map(|dir| {
+            dir.join(format!("{:08x}-{}.{}", sum, data.len(), extension(path)))
+        });
+        if let Some(store_path) = &store_path {
+            if let Ok(stored) = fs::read(store_path) {
+                stats.stored.fetch_add(1, Ordering::Relaxed);
+                if !stored.is_empty() && stored.len() < data.len() {
+                    stats.before.fetch_add(data.len() as u64, Ordering::Relaxed);
+                    stats.after.fetch_add(stored.len() as u64, Ordering::Relaxed);
+                    stats.changed.fetch_add(1, Ordering::Relaxed);
+                    if !config.dry_run && fs::write(path, &stored).is_err() {
+                        stats.failed.fetch_add(1, Ordering::Relaxed);
+                    }
+                }
+                return;
+            }
+        }
         let result = match kind {
             Kind::Png => optimize_png(&data, &options),
             Kind::Json => optimize_json(&data),
             Kind::Xml => optimize_xml(&data),
         };
+        if let (Some(store_path), false) = (&store_path, config.dry_run) {
+            let content: &[u8] = match &result {
+                Ok(Some(output)) => output,
+                _ => &[],
+            };
+            if let Some(parent) = store_path.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            let _ = fs::write(store_path, content);
+        }
         let final_data = match result {
             Ok(Some(output)) => {
                 stats.before.fetch_add(data.len() as u64, Ordering::Relaxed);
@@ -564,12 +599,13 @@ fn main() -> ExitCode {
     let after = stats.after.load(Ordering::Relaxed) as i64;
     let removed_bytes = stats.removed_bytes.load(Ordering::Relaxed) as i64;
     println!(
-        "{}optimized {} files, saved {} ({} unchanged, {} cached, {} removed for {}, {} failed), total saved {}",
+        "{}optimized {} files, saved {} ({} unchanged, {} cached, {} from store, {} removed for {}, {} failed), total saved {}",
         if config.dry_run { "[dry run] " } else { "" },
         stats.changed.load(Ordering::Relaxed),
         format_size(before - after),
         stats.skipped.load(Ordering::Relaxed),
         stats.cached.load(Ordering::Relaxed),
+        stats.stored.load(Ordering::Relaxed),
         stats.removed.load(Ordering::Relaxed),
         format_size(removed_bytes),
         stats.failed.load(Ordering::Relaxed),
