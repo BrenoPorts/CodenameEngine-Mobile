@@ -24,7 +24,7 @@
 		<lib name="hxcpp-debug-server"/>
 		<lib name="markdown"/>
 		<lib name="nape-haxe4"/>
-		<git name="android-manager" url="https://github.com/BrenninhoTools/android-manager" skipDeps="true"/>
+		<git name="android-manager" url="https://github.com/MultiSliceCrew/android-manager" skipDeps="true"/>
 		<git name="extension-haptics" url="https://github.com/MultiSliceCrew/extension-haptics" skipDeps="true"/>
 
 		<!-- For building lime -->
