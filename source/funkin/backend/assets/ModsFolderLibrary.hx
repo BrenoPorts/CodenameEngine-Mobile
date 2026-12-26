@@ -28,7 +28,7 @@ class ModsFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		this.basePath = resolveBasePath(basePath);
 		this.libName = libName;
 		this.prefix = 'assets/$libName/';
-		this.modName = (modName == null) ? libName : modName;
+		this.modName = modName == null ? libName : modName;
 		super();
 	}
 
