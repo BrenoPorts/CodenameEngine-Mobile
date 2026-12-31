@@ -69,8 +69,8 @@ class MobileButton extends FlxSprite
 	public static function createMods(?camera:FlxCamera):MobileButton
 	{
 		var button = new MobileButton(0, 0, 'mobile/modsButton', 'mods', 0.65);
-		button.x = 10 + funkin.backend.utils.ScreenUtil.safeLeft;
-		button.y = 10 + funkin.backend.utils.ScreenUtil.safeTop;
+		button.x = 20 + funkin.backend.utils.ScreenUtil.safeLeft;
+		button.y = 20 + funkin.backend.utils.ScreenUtil.safeTop;
 		if (camera != null)
 			button.cameras = [camera];
 		return button;
