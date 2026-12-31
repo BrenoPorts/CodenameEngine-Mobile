@@ -8,6 +8,7 @@ BUILD_XML="$LIME_PATH/project/Build.xml"
 SDL_SYSTEM="$LIME_PATH/project/src/backend/sdl/SDLSystem.cpp"
 JNI_SOURCE="$LIME_PATH/project/src/system/JNI.cpp"
 APPLE_SYSTEM="$LIME_PATH/project/src/system/System.mm"
+SYSTEM_SOURCE="$LIME_PATH/project/src/system/System.cpp"
 SDL_WINDOW="$LIME_PATH/project/src/backend/sdl/SDLWindow.cpp"
 
 for file in "$BINDINGS" "$BUILD_XML"; do
@@ -108,6 +109,20 @@ if [ -f "$APPLE_SYSTEM" ]; then
 		fi
 		printf '\n// LIME_MOBILE_APPLE_STRINGS_PATCH\n' >> "$APPLE_SYSTEM"
 		echo "Patched System.mm to return heap copies of the device strings."
+	fi
+fi
+
+if [ -f "$SYSTEM_SOURCE" ]; then
+	if grep -q "LIME_MOBILE_SYSTEM_STRINGS_PATCH" "$SYSTEM_SOURCE"; then
+		echo "System.cpp is already patched."
+	else
+		perl -0pi -e 's/return \(char \*\)\s*SDL_GetPlatform\s*\(\);/return duplicateString(SDL_GetPlatform());/; s/result = SDL_GetAndroidExternalStoragePath\s*\(\);/result = duplicateString(SDL_GetAndroidExternalStoragePath());/; s/SDL_strdup\s*\((SDL_GetUserFolder|SDL_GetBasePath)\s*\(/duplicateString($1(/g; s/(namespace lime\s*\{\n)/$1\tstatic char *duplicateString(const char *value)\n\t{\n\t\treturn value ? SDL_strdup(value) : NULL;\n\t}\n\n/' "$SYSTEM_SOURCE"
+		if grep -q "return (char \*)SDL_GetPlatform\|result = SDL_GetAndroidExternalStoragePath" "$SYSTEM_SOURCE" || ! grep -q "static char \*duplicateString" "$SYSTEM_SOURCE"; then
+			echo "Could not patch the returned strings in System.cpp."
+			exit 1
+		fi
+		printf '\n#define LIME_MOBILE_SYSTEM_STRINGS_PATCH\n' >> "$SYSTEM_SOURCE"
+		echo "Patched System.cpp to return heap copies of the SDL strings."
 	fi
 fi
 
