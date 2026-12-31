@@ -265,6 +265,19 @@ class Hitbox extends FlxBasic
 		return best;
 	}
 
+	#if FLX_TOUCH
+	public function occupies(touch:flixel.input.touch.FlxTouch):Bool
+	{
+		refresh();
+		if (touchLanes.exists(touch.touchPointID))
+			return true;
+		var world = touch.getWorldPosition(getArrowCamera());
+		var lane = getLaneAt(world.x, world.y);
+		world.put();
+		return lane >= 0;
+	}
+	#end
+
 	public function pressed(lane:Int):Bool
 	{
 		refresh();

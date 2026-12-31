@@ -75,6 +75,12 @@
 		<str id="mainMenu.commit">Commit: {0} ({1})</str>
 		<str id="mainMenu.openMods">[{0}] Open Mods menu</str>
 		<str id="mainMenu.devWarning">You have to enable DEVELOPER MODE in the miscellaneous settings!</str>
+		<str id="mobile.gestures.zone">Tap here: {0}</str>
+		<str id="mobile.gestures.tap">{0}-finger tap: {1}</str>
+		<str id="mobile.gestures.up">{0} fingers up: {1}</str>
+		<str id="mobile.gestures.down">{0} fingers down: {1}</str>
+		<str id="mobile.gestures.left">{0} fingers left: {1}</str>
+		<str id="mobile.gestures.right">{0} fingers right: {1}</str>
 	</group>
 
 	<group name="Updater">

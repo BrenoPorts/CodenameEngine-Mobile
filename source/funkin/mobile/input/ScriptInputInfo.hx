@@ -17,11 +17,13 @@ class ScriptInputInfo
 	static final CLICK:EReg = ~/FlxG\.mouse\.(justPressed|justReleased|pressed|released|overlaps)\b|\.overlaps\(\s*FlxG\.mouse|\b(FlxMouseEvent|FlxMouseEventManager|FlxButton)\b/;
 	static final RIGHT_CLICK:EReg = ~/FlxG\.mouse\.(justPressedRight|pressedRight|justReleasedRight)\b/;
 	static final WHEEL:EReg = ~/FlxG\.mouse\.wheel\b/;
-	static final KEYS:EReg = ~/(?:keys\.(?:justPressed|pressed|justReleased)|FlxKey)\.([A-Z]+)\b/;
+	static final KEYS:EReg = ~/(?:keys\.(?:justPressed|pressed|justReleased)|FlxKey)\.([A-Z][A-Z0-9_]*)\b/;
+	static final KEY_LISTS:EReg = ~/\.any(?:JustPressed|Pressed|JustReleased)\(\s*\[([^\]]*)\]/;
+	static final LISTED_KEY:EReg = ~/["']([A-Za-z][A-Za-z0-9_]*)["']/;
 	static final EXTRA_CONTROLS:EReg = ~/controls\.(CHANGE_MODE|SWITCHMOD|RESET)\b/;
 	static final MODS_MENU:EReg = ~/\bModSwitchMenu\b|controls\.SWITCHMOD\b/;
 	static final OWN_MODS_BUTTON:EReg = ~/MobileButton\.createMods\b/;
-	static final PAD_KEY:EReg = ~/^([A-Z]|SPACE|SHIFT|TAB)$/;
+	static final IGNORED_KEYS:Array<FlxKey> = [FlxKey.ANY, FlxKey.NONE, FlxKey.ENTER, FlxKey.ESCAPE];
 
 	public var scriptCount(default, null):Int = 0;
 	public var nativeTouch(default, null):Bool = false;
@@ -92,16 +94,22 @@ class ScriptInputInfo
 		wheel = wheel || WHEEL.match(code);
 
 		for (name in findAll(KEYS, code))
-		{
-			if (!PAD_KEY.match(name) || !FlxKey.fromStringMap.exists(name))
-				continue;
-			var key:FlxKey = FlxKey.fromStringMap.get(name);
-			if (!keys.contains(key))
-				keys.push(key);
-		}
+			addKey(name);
+		for (list in findAll(KEY_LISTS, code))
+			for (name in findAll(LISTED_KEY, list))
+				addKey(name.toUpperCase());
 		for (name in findAll(EXTRA_CONTROLS, code))
 			if (!extraControls.contains(name))
 				extraControls.push(name);
+	}
+
+	function addKey(name:String)
+	{
+		if (!FlxKey.fromStringMap.exists(name))
+			return;
+		var key:FlxKey = FlxKey.fromStringMap.get(name);
+		if (!IGNORED_KEYS.contains(key) && !keys.contains(key))
+			keys.push(key);
 	}
 
 	static function findAll(regex:EReg, code:String):Array<String>

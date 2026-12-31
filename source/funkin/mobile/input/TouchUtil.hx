@@ -183,6 +183,18 @@ class TouchUtil
 		clearFrame();
 	}
 
+	public static function cancelGesture()
+	{
+		refresh();
+		reset();
+	}
+
+	public static function getTrackedTouch():Int
+	{
+		refresh();
+		return tracking && pointerID >= 0 ? pointerID : NO_POINTER;
+	}
+
 	public static function stopMomentum()
 	{
 		momentumY = 0;
@@ -325,7 +337,7 @@ class TouchUtil
 	}
 	#end
 
-	static function blockedByButton(pointer:FlxPointer):Bool
+	public static function blockedByButton(pointer:FlxPointer):Bool
 	{
 		if (MobileButton.instances.length == 0)
 			return false;

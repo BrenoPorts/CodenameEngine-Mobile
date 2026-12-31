@@ -32,9 +32,7 @@ class MobileButton extends FlxSprite
 
 		this.animPrefix = animPrefix;
 		baseScale = scale;
-		if (image == null)
-			isStatic = true;
-		else if (openfl.utils.Assets.exists(Paths.file('images/$image.xml')))
+		if (openfl.utils.Assets.exists(Paths.file('images/$image.xml')))
 		{
 			frames = Paths.getFrames(image);
 			animation.addByIndices('idle', animPrefix, [0], "", 24, false);
