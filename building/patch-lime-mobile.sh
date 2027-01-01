@@ -70,15 +70,15 @@ else
 	echo "Patched OpenGLBindings.cpp texture level queries for OpenGL ES."
 fi
 
-if grep -q '<set name="LIME_IMGUI" value="1" if="LIME_SDL" unless="android || ios || tvos" />' "$BUILD_XML"; then
+if grep -q '<set name="LIME_IMGUI" value="1" if="LIME_SDL" unless="android || ios || tvos || linux" />' "$BUILD_XML"; then
 	echo "Build.xml is already patched."
 else
-	perl -pi -e 's|<set name="LIME_IMGUI" value="1" if="LIME_SDL" />|<set name="LIME_IMGUI" value="1" if="LIME_SDL" unless="android \|\| ios \|\| tvos" />|' "$BUILD_XML"
-	if ! grep -q 'unless="android || ios || tvos"' "$BUILD_XML"; then
-		echo "Could not disable ImGui for mobile in Build.xml."
+	perl -pi -e 's|<set name="LIME_IMGUI" value="1" if="LIME_SDL" />|<set name="LIME_IMGUI" value="1" if="LIME_SDL" unless="android \|\| ios \|\| tvos \|\| linux" />|' "$BUILD_XML"
+	if ! grep -q 'unless="android || ios || tvos || linux"' "$BUILD_XML"; then
+		echo "Could not disable ImGui for mobile and the Linux host in Build.xml."
 		exit 1
 	fi
-	echo "Disabled ImGui for mobile in Build.xml."
+	echo "Disabled ImGui for mobile and the Linux host in Build.xml."
 fi
 
 if [ -f "$SDL_SYSTEM" ] && [ -f "$JNI_SOURCE" ] && grep -q "JNI::GetEnv ()" "$JNI_SOURCE"; then
@@ -123,6 +123,20 @@ if [ -f "$SYSTEM_SOURCE" ]; then
 		fi
 		printf '\n#define LIME_MOBILE_SYSTEM_STRINGS_PATCH\n' >> "$SYSTEM_SOURCE"
 		echo "Patched System.cpp to return heap copies of the SDL strings."
+	fi
+fi
+
+if [ -f "$SDL_WINDOW" ] && grep -q "PFNGLGETSTRINGPROC" "$SDL_WINDOW"; then
+	if grep -q "LIME_MOBILE_GETSTRING_PATCH" "$SDL_WINDOW"; then
+		echo "SDLWindow.cpp already declares PFNGLGETSTRINGPROC for iOS."
+	else
+		perl -0pi -e 's/(#include "bindings\/opengl\/OpenGLBindings\.h"\n)/$1\n#if defined(IPHONE)\ntypedef const GLubyte *(*PFNGLGETSTRINGPROC)(GLenum name);\n#endif\n\n/' "$SDL_WINDOW"
+		if ! grep -q "typedef const GLubyte \*(\*PFNGLGETSTRINGPROC)" "$SDL_WINDOW"; then
+			echo "Could not declare PFNGLGETSTRINGPROC in SDLWindow.cpp."
+			exit 1
+		fi
+		printf '\n#define LIME_MOBILE_GETSTRING_PATCH\n' >> "$SDL_WINDOW"
+		echo "Declared PFNGLGETSTRINGPROC in SDLWindow.cpp for iOS."
 	fi
 fi
 
