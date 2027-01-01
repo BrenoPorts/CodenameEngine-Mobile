@@ -1294,7 +1294,7 @@ class PlayState extends MusicBeatState
 	public override function destroy() {
 		AntiCrashSession.mark("playstate destroy");
 		var notNull = stage != null;
-		if (notNull) PlayState.instance.gameAndCharsCall("onStageDestroy", [stage]);
+		if (notNull) gameAndCharsCall("onStageDestroy", [stage]);
 		scripts.call("destroy");
 
 		for (g in __cachedGraphics) g.decrementUseCount();
