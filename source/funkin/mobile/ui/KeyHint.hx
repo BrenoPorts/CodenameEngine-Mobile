@@ -7,7 +7,6 @@ import flixel.input.keyboard.FlxKey;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import funkin.mobile.input.ExternalInput;
-import funkin.mobile.input.PCInput.TouchGesture;
 
 class KeyHint extends FlxSpriteGroup
 {
@@ -15,12 +14,9 @@ class KeyHint extends FlxSpriteGroup
 	public static inline var FADE_TIME:Float = 0.5;
 	public static inline var TOP:Float = 130;
 
-	static final DIRECTIONS:Array<String> = ["tap", "up", "down", "left", "right"];
-	static final DEFAULTS:Array<String> = ["{0}-finger tap: {1}", "{0} fingers up: {1}", "{0} fingers down: {1}", "{0} fingers left: {1}", "{0} fingers right: {1}"];
-
 	var timer:Float = 0;
 
-	public function new(zones:Array<FlxKey>, gestures:Array<TouchGesture>, camera:FlxCamera)
+	public function new(zones:Array<FlxKey>, keys:Array<String>, camera:FlxCamera)
 	{
 		super();
 		cameras = [camera];
@@ -29,11 +25,10 @@ class KeyHint extends FlxSpriteGroup
 		for (index => key in zones)
 			addText(index * column, column, 36, TU.translate("mobile.gestures.zone", [key.toString()], "Tap here: {0}"));
 
-		if (gestures.length > 0)
-			addText(0, FlxG.width, 28, [
-				for (gesture in gestures)
-					TU.translate("mobile.gestures." + DIRECTIONS[gesture.direction], [gesture.fingers, gesture.keys[0].toString()], DEFAULTS[gesture.direction])
-			].join("\n"));
+		if (keys.length == 1)
+			addText(0, FlxG.width, 32, TU.translate("mobile.gestures.hold", [keys[0]], "Hold: {0}"));
+		else if (keys.length > 1)
+			addText(0, FlxG.width, 32, TU.translate("mobile.gestures.wheel", [keys.join(", ")], "Hold and slide: {0}"));
 		scrollFactor.set();
 	}
 

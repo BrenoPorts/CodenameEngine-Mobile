@@ -16,6 +16,7 @@ class TouchUtil
 	public static inline var DEFAULT_STEP_SIZE:Float = 80;
 	public static inline var DEFAULT_TAP_DISTANCE:Float = 40;
 	public static inline var DEFAULT_SWIPE_DISTANCE:Float = 70;
+	public static inline var DEFAULT_LONG_PRESS_TIME:Float = 0.5;
 
 	public static inline var REFERENCE_UNITS_PER_INCH:Float = 267;
 	public static inline var GESTURE_GUARD_CENTER:Float = 0.8;
@@ -32,7 +33,7 @@ class TouchUtil
 	public static var tapMaxTime:Float = 1.5;
 	public static var restTime:Float = 0.25;
 	public static var touchPadding:Float = 14;
-	public static var longPressTime:Float = 0.5;
+	public static var longPressTime:Float = DEFAULT_LONG_PRESS_TIME;
 	public static var momentumEnabled:Bool = true;
 	public static var momentumFriction:Float = 5;
 	public static var momentumMinSpeed:Float = 450;
@@ -328,7 +329,7 @@ class TouchUtil
 	}
 
 	#if FLX_TOUCH
-	static function findTouch(id:Int):FlxTouch
+	public static function findTouch(id:Int):FlxTouch
 	{
 		for (touch in FlxG.touches.list)
 			if (touch.touchPointID == id)

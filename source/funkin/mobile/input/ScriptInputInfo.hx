@@ -14,6 +14,7 @@ class ScriptInputInfo
 	static final HELD:EReg = ~/controls\.(LEFT|RIGHT|UP|DOWN)\b|\.pressed\.(LEFT|RIGHT|UP|DOWN|W|A|S|D)\b/;
 	static final ACCEPT:EReg = ~/controls\.(ACCEPT\b|\w+\(\s*["'](ACCEPT|accept)\b)|\bENTER\b|\bSPACE\b|\.(justPressed|pressed)\.ANY\b/;
 	static final ENTER:EReg = ~/controls\.(ACCEPT\b|\w+\(\s*["'](ACCEPT|accept)\b)|\bENTER\b|\.(justPressed|pressed)\.ANY\b/;
+	static final BACK:EReg = ~/controls\.BACK\b|\b(ESCAPE|BACKSPACE)\b/;
 	static final CLICK:EReg = ~/FlxG\.mouse\.(justPressed|justReleased|pressed|released|overlaps)\b|\.overlaps\(\s*FlxG\.mouse|\b(FlxMouseEvent|FlxMouseEventManager|FlxButton)\b/;
 	static final RIGHT_CLICK:EReg = ~/FlxG\.mouse\.(justPressedRight|pressedRight|justReleasedRight)\b/;
 	static final WHEEL:EReg = ~/FlxG\.mouse\.wheel\b/;
@@ -23,6 +24,7 @@ class ScriptInputInfo
 	static final EXTRA_CONTROLS:EReg = ~/controls\.(CHANGE_MODE|SWITCHMOD|RESET)\b/;
 	static final MODS_MENU:EReg = ~/\bModSwitchMenu\b|controls\.SWITCHMOD\b/;
 	static final OWN_MODS_BUTTON:EReg = ~/MobileButton\.createMods\b/;
+	static final SELECTORS:EReg = ~/\bvar\s+(cur[A-Z]\w*|\w*(?:Selected|Selection|Index))\b/;
 	static final IGNORED_KEYS:Array<FlxKey> = [FlxKey.ANY, FlxKey.NONE, FlxKey.ENTER, FlxKey.ESCAPE];
 
 	public var scriptCount(default, null):Int = 0;
@@ -31,12 +33,15 @@ class ScriptInputInfo
 	public var heldDirections(default, null):Bool = false;
 	public var accept(default, null):Bool = false;
 	public var enter(default, null):Bool = false;
+	public var back(default, null):Bool = false;
 	public var click(default, null):Bool = false;
 	public var rightClick(default, null):Bool = false;
 	public var wheel(default, null):Bool = false;
 	public var modsMenu(default, null):Bool = false;
 	public var ownModsButton(default, null):Bool = false;
 	public var keys(default, null):Array<FlxKey> = [];
+	public var selectors(default, null):Array<String> = [];
+	public var scripts(default, null):Array<HScript> = [];
 	public var extraControls(default, null):Array<String> = [];
 
 	public var joystick(get, never):Bool;
@@ -71,6 +76,7 @@ class ScriptInputInfo
 			else if (script is HScript)
 			{
 				var hscript:HScript = cast script;
+				scripts.push(hscript);
 				if (hscript.code != null)
 					scanCode(hscript.code);
 			}
@@ -87,6 +93,7 @@ class ScriptInputInfo
 		heldDirections = heldDirections || HELD.match(code);
 		accept = accept || ACCEPT.match(code);
 		enter = enter || ENTER.match(code);
+		back = back || BACK.match(code);
 		click = click || CLICK.match(code);
 		rightClick = rightClick || RIGHT_CLICK.match(code);
 		modsMenu = modsMenu || MODS_MENU.match(code);
@@ -98,6 +105,9 @@ class ScriptInputInfo
 		for (list in findAll(KEY_LISTS, code))
 			for (name in findAll(LISTED_KEY, list))
 				addKey(name.toUpperCase());
+		for (name in findAll(SELECTORS, code))
+			if (!selectors.contains(name))
+				selectors.push(name);
 		for (name in findAll(EXTRA_CONTROLS, code))
 			if (!extraControls.contains(name))
 				extraControls.push(name);

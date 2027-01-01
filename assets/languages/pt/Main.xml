@@ -76,11 +76,8 @@
 		<str id="mainMenu.openMods">[{0}] Abrir menu de mods</str>
 		<str id="mainMenu.devWarning">Tem que ativar o MODO DE DESENVOLVEDOR nas opções de "outras"!</str>
 		<str id="mobile.gestures.zone">Toque aqui: {0}</str>
-		<str id="mobile.gestures.tap">Toque com {0} dedos: {1}</str>
-		<str id="mobile.gestures.up">{0} dedos para cima: {1}</str>
-		<str id="mobile.gestures.down">{0} dedos para baixo: {1}</str>
-		<str id="mobile.gestures.left">{0} dedos para a esquerda: {1}</str>
-		<str id="mobile.gestures.right">{0} dedos para a direita: {1}</str>
+		<str id="mobile.gestures.hold">Segure: {0}</str>
+		<str id="mobile.gestures.wheel">Segure e deslize: {0}</str>
 	</group>
 
 	<group name="Updater">

@@ -9,8 +9,9 @@ import funkin.backend.scripting.ScriptPack;
 import funkin.editors.ui.UIState;
 import funkin.menus.TitleState;
 import funkin.mobile.ui.KeyHint;
+import funkin.mobile.ui.KeyWheel;
 
-private enum abstract SwipeDirection(Int)
+enum abstract SwipeDirection(Int)
 {
 	var NONE = 0;
 	var UP = 1;
@@ -21,9 +22,14 @@ private enum abstract SwipeDirection(Int)
 
 typedef TouchGesture =
 {
-	var fingers:Int;
-	var direction:Int;
+	var direction:SwipeDirection;
 	var keys:Array<FlxKey>;
+}
+
+private typedef WheelItem =
+{
+	var name:String;
+	var key:FlxKey;
 }
 
 private typedef FingerStart =
@@ -41,6 +47,9 @@ class PCInput
 	public static inline var JOYSTICK_AXIS_RATIO:Float = 0.4;
 	public static inline var GESTURE_HOLD_TIME:Float = 0.15;
 	public static inline var GESTURE_SWIPE_RATIO:Float = 0.8;
+	public static inline var WHEEL_OPEN_TIME:Float = 0.3;
+	public static inline var WHEEL_HOLD_TIME:Float = 0.3;
+	public static inline var WHEEL_DEADZONE:Float = 50;
 
 	public static var enabled:Bool = true;
 	public static var active(get, never):Bool;
@@ -70,6 +79,16 @@ class PCInput
 	static var gestureFingers:Int = 0;
 	static var gestureTime:Float = 0;
 	static var gestureKeys:Array<FlxKey> = null;
+
+	static var extraKeys:Array<FlxKey> = [];
+	static var wheelItems:Array<WheelItem> = [];
+	static var wheel:KeyWheel = null;
+	static var wheelTouch:Int = -1;
+	static var wheelX:Float = 0;
+	static var wheelY:Float = 0;
+	static var wheelIndex:Int = -1;
+	static var wheelTime:Float = 0;
+	static var rightPulse:Bool = false;
 
 	inline static function get_active():Bool
 		return held.length > 0;
@@ -124,6 +143,9 @@ class PCInput
 		gestureDone = false;
 		gestureMoving = false;
 		gestureKeys = null;
+		rightPulse = false;
+		closeWheel();
+		TapSelector.cancel();
 	}
 
 	static function onStateSwitch()
@@ -134,6 +156,9 @@ class PCInput
 		scannedScripts = -1;
 		gestures = [];
 		zones = [];
+		extraKeys = [];
+		wheelItems = [];
+		TouchUtil.longPressTime = TouchUtil.DEFAULT_LONG_PRESS_TIME;
 	}
 
 	static function onPreUpdate()
@@ -183,7 +208,10 @@ class PCInput
 			if (top is PlayState)
 				readZones(cast top, desired, repressed);
 			else
+			{
+				readWheel(top, desired);
 				readFingers(desired);
+			}
 			readGestures(top, desired);
 		}
 
@@ -251,6 +279,9 @@ class PCInput
 	{
 		gestures = [];
 		zones = [];
+		extraKeys = [];
+		wheelItems = [];
+		TouchUtil.longPressTime = TouchUtil.DEFAULT_LONG_PRESS_TIME;
 		resetFingers();
 		if (info.nativeTouch || info.scriptCount == 0)
 			return;
@@ -263,52 +294,54 @@ class PCInput
 			return;
 		}
 
+		extraKeys = keys;
+		wheelItems = [for (key in keys) {name: key.toString(), key: key}];
+		if (keys.length > 0 && info.rightClick && isScripted(state))
+			wheelItems.push({name: "RMB", key: FlxKey.NONE});
+		TouchUtil.longPressTime = wheelItems.length > 0 && !info.joystick && !info.click ? WHEEL_OPEN_TIME : TouchUtil.DEFAULT_LONG_PRESS_TIME;
+
 		var actions:Array<Array<FlxKey>> = [for (key in keys) [key]];
 		var tapAccepts = isScripted(state) && info.accept && !info.click;
 		if (tapAccepts && (info.joystick || actions.length == 0))
 			actions.unshift(getAcceptKeys());
-
-		for (count in 2...4)
-			for (direction in [NONE, UP, DOWN, LEFT, RIGHT])
-				addGesture(count, direction, actions);
-		addGesture(4, NONE, actions);
-		if (actions.length > 0)
-			Logs.trace('[PCInput] ${actions.length} keys have no touch gesture left', WARNING);
+		for (direction in [NONE, UP, DOWN, LEFT, RIGHT])
+			if (actions.length > 0)
+				gestures.push({direction: direction, keys: actions.shift()});
 		if (keys.length > 0)
 			showHint(state);
 	}
 
-	static function addGesture(count:Int, direction:SwipeDirection, actions:Array<Array<FlxKey>>)
-	{
-		if (actions.length > 0)
-			gestures.push({fingers: count, direction: cast direction, keys: actions.shift()});
-	}
-
 	static function showHint(state:FlxState)
 	{
-		if (gestures.length == 0 && zones.length == 0)
+		var names = [for (item in wheelItems) item.name];
+		if (names.length == 0 && zones.length == 0)
 			return;
 		var name = Type.getClassName(Type.getClass(state));
 		if (state is MusicBeatState)
 			name += ':${(cast state : MusicBeatState).scriptName}';
 		else if (state is MusicBeatSubstate)
 			name += ':${(cast state : MusicBeatSubstate).scriptName}';
-		var id = '$name:${zones.join(",")}:${[for (gesture in gestures) gesture.keys.join("+")].join(",")}';
+		var id = '$name:${zones.join(",")}:${names.join(",")}';
 		if (shownHints.contains(id))
 			return;
 
-		var camera = null;
-		if (state is MusicBeatState)
-			camera = (cast state : MusicBeatState).createMobileCamera();
-		else if (state is MusicBeatSubstate)
-			camera = (cast state : MusicBeatSubstate).createMobileCamera();
+		var camera = getMobileCamera(state);
 		if (camera == null)
 			return;
 		shownHints.push(id);
 		for (member in state.members)
 			if (member != null && member is KeyHint)
 				member.kill();
-		state.add(new KeyHint(zones, gestures, camera));
+		state.add(new KeyHint(zones, names, camera));
+	}
+
+	static function getMobileCamera(state:FlxState)
+	{
+		if (state is MusicBeatState)
+			return (cast state : MusicBeatState).createMobileCamera();
+		if (state is MusicBeatSubstate)
+			return (cast state : MusicBeatSubstate).createMobileCamera();
+		return null;
 	}
 
 	static function getExtraKeys(state:FlxState):Array<FlxKey>
@@ -432,9 +465,107 @@ class PCInput
 		#end
 	}
 
+	static function readWheel(state:FlxState, desired:Array<FlxKey>)
+	{
+		#if FLX_TOUCH
+		if (wheelItems.length == 0)
+			return;
+		if (wheelTouch < 0)
+		{
+			if (gesturing || !TouchUtil.longPressed)
+				return;
+			var id = TouchUtil.getTrackedTouch();
+			var pressed = id >= 0 ? TouchUtil.findTouch(id) : null;
+			if (pressed == null)
+				return;
+			openWheel(state, id, pressed.gameX, pressed.gameY);
+		}
+
+		TouchUtil.cancelGesture();
+		#if FLX_MOUSE
+		if (info.click)
+			@:privateAccess FlxG.mouse._leftButton.reset();
+		#end
+
+		var touch = TouchUtil.findTouch(wheelTouch);
+		if (touch == null || !touch.pressed)
+		{
+			if (touch != null && wheelItems.length > 1 && wheelIndex >= 0 && wheelTime < WHEEL_HOLD_TIME)
+				pressWheelItem(wheelItems[wheelIndex]);
+			closeWheel();
+			return;
+		}
+
+		if (wheelItems.length == 1)
+		{
+			addKey(desired, wheelItems[0].key);
+			return;
+		}
+
+		var dx = touch.gameX - wheelX;
+		var dy = touch.gameY - wheelY;
+		var index = Math.sqrt(dx * dx + dy * dy) >= WHEEL_DEADZONE * TouchUtil.distanceScale ? KeyWheel.pick(dx, dy, wheelItems.length) : -1;
+		if (index != wheelIndex)
+		{
+			wheelIndex = index;
+			wheelTime = 0;
+			if (wheel != null)
+				wheel.selected = index;
+			if (index >= 0)
+				funkin.mobile.system.Haptics.light();
+			return;
+		}
+		if (index < 0)
+			return;
+		var wasHeld = wheelTime >= WHEEL_HOLD_TIME;
+		wheelTime += FlxG.elapsed;
+		if (wheelTime < WHEEL_HOLD_TIME)
+			return;
+		if (wheelItems[index].key != FlxKey.NONE)
+			addKey(desired, wheelItems[index].key);
+		else if (!wasHeld)
+			rightPulse = true;
+		#end
+	}
+
+	static function openWheel(state:FlxState, id:Int, x:Float, y:Float)
+	{
+		TapSelector.cancel();
+		wheelTouch = id;
+		wheelX = x;
+		wheelY = y;
+		wheelIndex = -1;
+		wheelTime = 0;
+		joystickActive = false;
+		funkin.mobile.system.Haptics.light();
+		if (wheelItems.length < 2)
+			return;
+		var camera = getMobileCamera(state);
+		if (camera != null)
+			state.add(wheel = new KeyWheel([for (item in wheelItems) item.name], x, y, camera));
+	}
+
+	static function closeWheel()
+	{
+		wheelTouch = -1;
+		wheelIndex = -1;
+		wheelTime = 0;
+		if (wheel != null)
+			wheel.kill();
+		wheel = null;
+	}
+
+	static function pressWheelItem(item:WheelItem)
+	{
+		if (item.key == FlxKey.NONE)
+			rightPulse = true;
+		else
+			queueTap([item.key]);
+	}
+
 	static function readFingers(desired:Array<FlxKey>)
 	{
-		if (gestures.length == 0)
+		if (gestures.length == 0 || wheelTouch >= 0)
 			return;
 		#if FLX_TOUCH
 		var moving = info.joystick && TouchUtil.dragging ? TouchUtil.getTrackedTouch() : -1;
@@ -545,17 +676,10 @@ class PCInput
 
 	static function findGesture(direction:SwipeDirection):Array<FlxKey>
 	{
-		var count = gestureFingers + (gestureMoving ? 1 : 0);
-		var fallback = gestures[0].keys;
 		for (gesture in gestures)
-			if (gesture.fingers == count)
-			{
-				if (gesture.direction == cast direction)
-					return gesture.keys;
-				if (gesture.direction == cast SwipeDirection.NONE)
-					fallback = gesture.keys;
-			}
-		return fallback;
+			if (gesture.direction == direction)
+				return gesture.keys;
+		return gestures[0].keys;
 	}
 
 	static function needsAcceptGesture(state:FlxState):Bool
@@ -593,13 +717,15 @@ class PCInput
 				return;
 		}
 
-		if (!info.click && TouchUtil.tapped)
-			queueTap(getAcceptKeys());
+		if (TouchUtil.tapped)
+			readTap(state, scripted);
 		if (!scripted)
 			return;
+		readSelector();
 
 		if (info.rightClick)
-			setRightButton(TouchUtil.longPressed);
+			setRightButton(wheelItems.length > 0 ? rightPulse : TouchUtil.longPressed);
+		rightPulse = false;
 
 		if (info.joystick)
 		{
@@ -627,6 +753,61 @@ class PCInput
 				queueTap(getDirectionKeys(LEFT));
 			else if (TouchUtil.swipeRight)
 				queueTap(getDirectionKeys(RIGHT));
+		}
+	}
+
+	static function readTap(state:FlxState, scripted:Bool)
+	{
+		if (scripted)
+		{
+			var key = TapSelector.findTextKey(state, getTextKeys());
+			if (info.back && (key == FlxKey.ESCAPE || key == FlxKey.BACKSPACE))
+			{
+				queueTap(Options.SOLO_BACK.concat([FlxKey.ESCAPE]));
+				return;
+			}
+			if (key != FlxKey.NONE)
+			{
+				queueTap([key]);
+				return;
+			}
+		}
+		if (info.click)
+			return;
+		if (scripted && info.steps && TapSelector.begin(state, info.scripts, info.selectors))
+			return;
+		queueTap(!info.accept && extraKeys.length > 0 ? [extraKeys[0]] : getAcceptKeys());
+	}
+
+	static function getTextKeys():Array<FlxKey>
+	{
+		var keys = extraKeys.copy();
+		if (info.back)
+		{
+			addKey(keys, FlxKey.ESCAPE);
+			addKey(keys, FlxKey.BACKSPACE);
+		}
+		return keys;
+	}
+
+	static function readSelector()
+	{
+		if (!TapSelector.active)
+			return;
+		if (TouchUtil.justPressed)
+		{
+			TapSelector.cancel();
+			return;
+		}
+		if (queue.length > 0 || held.length > 0)
+			return;
+		switch (TapSelector.next())
+		{
+			case MOVE(direction):
+				queueTap(getDirectionKeys(direction));
+			case CONFIRM:
+				queueTap(getAcceptKeys());
+			case WAIT:
 		}
 	}
 
